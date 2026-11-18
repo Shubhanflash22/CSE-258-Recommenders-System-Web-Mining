@@ -1,0 +1,367 @@
+CSE 258 - Assignment 1 (Goodreads) - writeup
+============================================
+
+This file has two parts. PART 1 is the brief description of the solution to each task, as requested. PART 2 is a detailed
+description (features, models, settings, validation protocol, scores, reproducibility) for anyone who wants to go in depth.
+All code is in one file, assignment1.py.
+
+
+#####################################################################################################################
+PART 1 - BRIEF DESCRIPTION
+#####################################################################################################################
+
+How to run
+----------
+Needs Python with numpy, scipy, pandas, scikit-learn and PyTorch (a GPU is used if there is one). Put assignment1.py next to
+the folder with the csv files and run
+
+    python assignment1.py --data ..\assignment1_2026 --out out_final
+
+This writes exactly task_1_predictions.csv ... task_6_predictions.csv into out_final, each task with the settings of the
+submitted file (they are built into the script, see the table PROFILE). Add --validate to also print held-out scores, or
+--tasks 1 3 to run only some tasks. --baseline skips the neural networks (no PyTorch needed, slightly lower scores).
+On 8 CPU cores plus one GPU the whole run takes roughly three hours. Reruns are not bit-for-bit identical (see PART 2, section 1).
+
+General approach
+----------------
+Every task is solved by stacking. A few base models (nearest-neighbour scores, matrix factorisation, small neural nets) are fit
+on most of the training data. A gradient-boosting model (scikit-learn HistGradientBoosting) is then trained on a held-out part
+of the training data, built to look like the test set, using the base-model outputs as features. A rating of 0 means "not
+rated": it is never used as a rating target, but it still counts as an interaction. Corrupt timestamps are clipped to [0, 2.3e9].
+
+Task 1 (rating prediction)
+--------------------------
+Base models: ALS latent factors with user and item biases, item-based and user-based neighbourhood scores over the rating
+residuals, implicit-feedback latent factors, user and item statistics (mean, spread, rating histogram, counts, share of
+unrated rows, when their interactions happened), and an SVD++-style neural net (average of 8 nets). A boosting regressor
+trained on a 12% held-out slice combines them; the final prediction averages 16 such regressors. Held-out MSE 0.538.
+
+Task 2 (which of two items did the user interact with)
+-------------------------------------------------------
+The wrong item is drawn in proportion to popularity, so only personalised signal helps. Features: item-based and user-based
+co-occurrence scores (several normalisations), "strongest link" features, implicit-feedback ALS factors, BPR factors trained
+against popularity-sampled negatives, item popularity, and a two-tower neural net over the user's history (average of 5 nets).
+A symmetric pairwise boosting classifier compares the two candidates. A candidate already in the user's history is the wrong
+one (the true item is held out of the history); those pairs are decided by that rule. Held-out accuracy about 0.949.
+
+Task 3 (rating prediction with timestamp)
+-----------------------------------------
+Task 1 model plus time features: where the query time falls in the user's history, and the mean rating and mean residual of
+the user's and of the item's temporally nearest ratings. Held-out MSE 0.682 (leaderboard 0.679).
+
+Task 4 (interaction prediction with timestamp)
+----------------------------------------------
+Task 2 model plus time features: where the query time sits in the candidate item's own interaction history (share before it,
+kernel densities, interactions in the surrounding 30 days / 6 months / 2 years), distance to the item's nearest interactions
+in time, and the similarity between the candidate and the items the user interacted with closest in time. Held-out accuracy 0.934.
+
+Task 5 (next item)
+------------------
+Task 2 model plus order-based features: similarity between the candidate and the user's last items, item-to-item transition
+counts from the last three items (next item and skip-one, both directions), item popularity around the user's last timestamp,
+and a GRU two-tower net (average of 5 nets). Rules: a candidate already in the history is wrong; a candidate that never occurs in
+the training data is the true item. The held-out target is each user's last interaction. Held-out accuracy 0.927.
+
+Task 6 (time until the next interaction, absolute-error metric)
+----------------------------------------------------------------
+A boosting model with an absolute-error loss on log(1 + gap), i.e. a conditional median. Features: the user's recent gaps and
+their statistics, activity rate, time of day / week / year, the time left before the dataset ends, and the timing of the next
+item given in the test file (when other users interacted with it, how fast users reach it, its link to the user's last item).
+Trained on each user's three most recent gaps. Because the gap after the last training interaction tends to be longer than the
+gaps seen in training, the forecast is multiplied by a calibration factor of 1.15.
+
+
+#####################################################################################################################
+PART 2 - DETAILED DESCRIPTION
+#####################################################################################################################
+
+1. Running, environment, outputs and reproducibility
+====================================================
+
+1.1 Environment
+  - Python with numpy, scipy, pandas, scikit-learn (HistGradientBoosting) and PyTorch. The code ran on the UCSD DataHub:
+    8 CPU cores, 16 GB RAM, 1 GPU. The GPU is used automatically when this PyTorch build can really run on it (get_device()
+    runs a tiny test and falls back to the CPU otherwise); on a CPU the neural nets are much slower.
+  - Everything except the neural nets is plain numpy / scipy / scikit-learn, including the ALS, implicit ALS (conjugate-gradient
+    solver) and BPR code. No surprise / implicit / LightFM style libraries are used.
+  - Input: the six train / test csv files in the folder given by --data (tasks_1_2_train.csv, tasks_3_4_train.csv,
+    task_5_train.csv, task_6_train.csv and the six test files). The training files are used as given (task 5 and 6 files are
+    ordered by user and time, which the code relies on).
+
+1.2 Command and outputs
+  python assignment1.py --data <data folder> --out <output folder>
+  writes task_1_predictions.csv ... task_6_predictions.csv (the test file with the prediction column added) and nothing else.
+  Options: --tasks (subset), --validate (held-out scores, slower), --baseline (no neural nets), --smoke (3% of the users and
+  one epoch per net, only checks that the code runs), --zero-aware (tasks 1 and 3: also write a second file for the HW3
+  autograder that counts unrated rows as 0; it must NOT be submitted to the Assignment 1 leaderboard, which skips those
+  rows), --task6-scale (change the task 6 calibration factor).
+  A task that fails prints its traceback and the script continues with the next task.
+
+1.3 Per-task settings built into the script (table PROFILE in assignment1.py)
+  task  nets averaged   max epochs   rating-net hyper-parameters
+  1     8               25           lr 0.00056, lam 0.1527, dropout 0.2, k 16, L 50, batch 4096, lr decay 0.9, patience 3
+  2     5               default (4)  (two-tower net defaults)
+  3     3               25           lr 0.00046, lam 0.1371, dropout 0.5, k 32, L 50, batch 2048, lr decay 0.8, patience 3
+  4     5               default (4)  (two-tower net defaults)
+  5     5               default (4)  (GRU two-tower net defaults)
+  6     no network
+  Other global settings: 16 bagged second-level models and raw factor vectors as features (tasks 1 and 3), BPR features
+  (tasks 2, 4, 5), task 6 calibration factor 1.15.
+
+1.4 Run time and memory
+  Roughly 30 to 40 minutes per task for tasks 1 to 5 on 8 cores plus a GPU without --validate, a few minutes for task 6, so about
+  three hours in total. --validate adds the time of the held-out cross-validation. Peak memory stayed within 16 GB.
+
+1.5 Reproducibility
+  The files submitted to the leaderboard were produced with exactly these settings. A rerun is not bit-for-bit identical:
+  - scikit-learn's HistGradientBoosting holds out a random part of the data for early stopping and, where no random_state is
+    given, draws it from the global numpy generator. The pair tasks (2, 4, 5) and task 6 therefore move by about 0.001 in
+    accuracy (0.5M to 1% in MAE for task 6) between runs. The bagged regressors of tasks 1 and 3 have fixed seeds.
+  - GPU kernels (atomic adds in embedding gradients) are not deterministic, so the nets, and with them the task 1 and 3 MSE,
+    can move by a few 0.0001 although all seeds are fixed (nets use seeds 0, 1, ..., n-1).
+  - The leaderboard itself is noisy: the public test sets are small (about 21 thousand rows for task 1, about 20 thousand pairs
+    for task 2, about 87 thousand for task 5), which gives a standard error of roughly 0.005 MSE for task 1 and 0.002 accuracy
+    for task 2. Differences of a few 0.001 between two runs are not meaningful.
+
+2. Results
+==========
+  Scores of the submitted files on the public leaderboard, with the held-out scores of the same configuration, and the course
+  baseline for reference.
+  task  metric     leaderboard (public)   held-out estimate (this code)       course baseline
+  1     MSE        0.5403                 0.5382 (rated rows only)            0.7429
+  2     accuracy   0.9537                 0.9492 (includes the history rule)  0.8716
+  3     MSE        0.6791                 0.6823 (rated rows only)            0.9820
+  4     accuracy   0.9444                 0.9337 (includes the history rule)  0.8036
+  5     accuracy   0.9214                 0.9266 (includes the rules)         0.8189
+  6     MAE        8,785,533              about 7.2M on the held-out split    13,563,799
+  Notes. (a) The task 3 leaderboard score (0.679) is close to the held-out estimate (0.682). (b) For task 6 the held-out split is
+  easier than the real test: the test target is each user's last interaction, and the baseline's error on the real test set is
+  about 12% above its error on the held-out split, so the leaderboard MAE is higher than the held-out MAE by roughly that factor
+  and more. (c) Without the neural nets (--baseline) the same pipeline scored on the leaderboard: task 1 0.5410, task 2 0.9442,
+  task 3 0.7030, task 4 0.9430, task 5 0.9183, task 6 8.801M. The nets are a small gain, comparable to the run-to-run noise
+  for tasks 2 to 5 (section 8).
+
+3. Data handling and conventions (all tasks)
+============================================
+  - Ids are mapped to integers. Users and items that never occur in a training file map to one extra, always empty, row or column,
+    so that every model can be queried for unseen ids (the corresponding features are zero or missing).
+  - Timestamps below 0 or above 2.3e9 are corrupt and are clipped to [0, 2.3e9] (clipts()).
+  - A rating of 0 means "not rated". Rating models are fit and validated on rated rows only and predictions are clipped to [1, 5],
+    but unrated rows still count as interactions in every co-occurrence / implicit-factor feature, and the per-user and per-item
+    share of unrated rows is a feature. The leaderboard skips unrated rows, so validation MSE is computed on rated rows only.
+  - Every stacked model is trained on rows its base models never saw, so the base-model features have the same distribution
+    on the training rows of the second level and on the test rows.
+  - Pair tasks (2, 4, 5): in the test pairs, one item is the true held-out interaction and the other is drawn from the
+    interactions at random, i.e. in proportion to popularity. All negatives in the code are generated the same way.
+
+4. Shared building blocks
+=========================
+
+4.1 Item-based and user-based neighbourhood scores (item_knn_scores)
+  For a query (user u, item i) the score is
+      sum over the items j of user u of  q_uj * co(i, j) / (n_i^a * n_j^a),     co(i, j) = sum over users v of X_vi * X_vj / n_v^g
+  where X is the binary user x item interaction matrix, n_i the item's and n_v the user's number of interactions, a the item
+  popularity exponent and g the exponent that down-weights evidence from very active users (Adamic-Adar style; g = 0 switches it
+  off). q_uj is 1 for plain co-occurrence scores and the user's rating residual for the rating tasks (so a "numerator" and a
+  "denominator" score exist, and their ratio is a residual-weighted average). The user-based version is the same function applied
+  to the transposed matrix. Down-weighting active users was the most useful single change to these scores. The computation is
+  chunked over users with sparse products.
+
+4.2 ALS with biases (als_fit), tasks 1 and 3
+  Explicit-feedback ALS on the rated rows: rating = mu + user bias + item bias + P_u . Q_i, rank k = 16, L2 weight 20 on the
+  factors and 5 on the biases, 8 sweeps, batched exact solves of the small normal equations with numpy.
+
+4.3 Implicit-feedback ALS (implicit_als)
+  The Hu-Koren-Volinsky model on the binary interaction matrix, with confidence 1 + alpha, solved with a few batched
+  conjugate-gradient steps per sweep (pure numpy / scipy), 10 sweeps. Two models with different sizes are used everywhere:
+  k = 64, alpha = 80, lambda = 60 (seed 0) and k = 32, alpha = 20, lambda = 20 (seed 1). Features: the dot product U_u . V_i
+  of each model (and for the pair tasks also U_u . V_i / |V_i|).
+
+4.4 BPR matrix factorisation (bpr_train), tasks 2, 4, 5
+  Matrix factorisation with a Bayesian-personalised-ranking loss. Each training interaction (u, i) is compared with the item of
+  a random interaction, which is exactly how the wrong item of a test pair was drawn. k = 64 and k = 32 (two models, seeds 0 and 1),
+  20 epochs, learning rate 0.3 decaying by 0.9 per epoch, L2 0.002, mini-batches of 8192 with scatter-add updates. Features:
+  score + item bias, and the item bias.
+
+4.5 "Strongest link" features (max_sim_feats), tasks 2, 4, 5
+  For every (user, item) pair, the cosine similarity (item popularity exponent 0.9, user exponent 1) between the item and each of
+  the user's items (at most 300, evenly spaced if the history is longer). Features: the maximum, the mean of the three largest,
+  the mean, and the number of similarities above 0.05 and above 0.15.
+
+4.6 Time neighbours (TimeNeighbors)
+  Interactions grouped by user (or item) and sorted by time, with vectorised queries: the K interactions nearest in time to a
+  query time (their values, distances) and the number of interactions within a window.
+
+4.7 Neural base models (PyTorch, used for tasks 1 to 5)
+  Rating net (tasks 1 and 3, SVD++ style). Embeddings P (user), Q (item), Y (item, implicit) and biases. For a training row
+  (u, i) the user vector is p = P_u + mean of Y over L = 50 items drawn at random from the user's history (all non-held-out
+  interactions including unrated ones, never the target row itself, because test items are never in the history). The prediction is
+      mu + p . q + b_u + b_i + MLP([p, q, p * q])       (hidden layer 128, ReLU, dropout)
+  with q = Q_i. Loss: squared error + lam * mean(|p|^2 + |q|^2). Adam with an exponentially decaying learning rate. 2.5% of the
+  training rows are held out for early stopping (patience epochs) and the best epoch is restored. At prediction time the implicit
+  part uses the mean of Y over the user's whole history. The net's time information is not used (it is a rating-only net for task
+  3 as well; the time features come from the boosting model). Several nets with different seeds are averaged into one feature.
+  Pair nets (tasks 2, 4, 5, a two-tower model). User tower: mean-pooled item embeddings of L = 40 random history items, plus a
+  residual MLP; for task 5 additionally a GRU over the last W = 30 items in time order. Item tower: an embedding. Both outputs are
+  L2-normalised and compared by a cosine scaled with a learned temperature. Training is a sampled softmax in which the other
+  targets of the mini-batch are the negatives (they are popularity-distributed, like the wrong items of the test pairs; the same
+  item or the same user are masked). Task 5 predicts the next item from the preceding history; tasks 2 and 4 predict a random
+  held-out item of the user from the rest of the history. k = 64, batch 4096, Adam learning rate 0.002, up to 4 epochs, best epoch
+  by held-out loss, 5 nets averaged. The score of a pair is the cosine times the temperature.
+
+5. Tasks 1 and 3: rating prediction
+===================================
+5.1 Protocol
+  A random 12% of the training rows (rated and unrated; fixed seed) is held out as the "stacking set". All base models are fit on
+  the other 88% (the rating models on its rated rows, the implicit models on all of its rows). Features are computed for the
+  stacking set and for the test rows, and a boosting model is trained on the rated stacking rows. The test rows' features come
+  from the base models fit on the 88%, the same models that produced the stacking features.
+
+5.2 Features (task 1; task 3 adds the time features of 5.3)
+  - Item-based neighbourhood scores over the rating residuals (residual = rating - biases from the ALS model): numerator,
+    denominator and ratio for item exponent 0.75 and 0.4, and for exponent 0.9 with user down-weighting g = 1.
+  - The same three scores user-based (item exponent 0.75, also with g = 1).
+  - ALS prediction, bias-only prediction, the ALS dot product P_u . Q_i.
+  - User and item mean rating, standard deviation, number of rated rows, number of all interactions, share of unrated rows,
+    and the share of each rating value 1 to 5 (histograms).
+  - "Era" of the user and of the item: the 10th, 50th and 90th percentile of the timestamps of their interactions, and the
+    difference of the medians (this is available for both tasks, since the training file has timestamps).
+  - Dot products of the two implicit-feedback models.
+  - With --embed (always on): the raw ALS vectors P_u and Q_i (16 values each) and the first 8 coordinates of the user and item
+    vectors of the second implicit model.
+  - The neural rating net prediction (average of the nets).
+  About 100 columns in total for task 1.
+
+5.3 Time features (task 3 only)
+  - The query time, time since the user's first and until the user's last interaction, and the relative position in that range.
+  - For the 1, 3 and 8 interactions of the user closest in time to the query time: the mean rating and the mean residual; for
+    K = 3 also the distance to the nearest and the number found.
+  - The same for the 3 and 10 interactions of the item closest in time (mean rating, mean residual, distance for K = 3).
+
+5.4 Second level
+  HistGradientBoostingRegressor (400 iterations, learning rate 0.05, 31 leaves, min 50 samples per leaf, L2 1) on the rated rows
+  of the stacking set. Bagging (16 models): each one is fit on a random 85% of those rows with its own seed and the predictions
+  are averaged. The prediction is clipped to [1, 5].
+
+5.5 Validation
+  4-fold cross-validation (shuffled, fixed seed) over the stacking set with the same bagged regressor; MSE on the rated rows,
+  the same quantity as on the leaderboard. Task 1: 0.5382 (8 nets). Task 3: 0.6823 (3 nets). On the leaderboard task 3 is about
+  0.679, close to this estimate.
+
+6. Tasks 2, 4, 5: which of two items is the true interaction
+============================================================
+6.1 Protocol
+  - One interaction per user is held out and used as a labelled positive: a random one for tasks 2 and 4, the chronologically
+    last one for task 5 (as in the test set). All base models and context statistics are built from the remaining interactions.
+  - For each held-out positive one negative item is drawn in proportion to item popularity (re-drawn if the user already has the
+    item). The features of the positive and of the negative are computed for the same user (and for task 4 at the held-out
+    interaction's timestamp).
+  - A symmetric pairwise classifier is trained on these pairs (below).
+  - For the test pairs the base models and statistics are rebuilt from ALL training interactions and both candidates of every
+    pair are scored; the classifier chooses the candidate it prefers.
+  - Rules applied on top. (1) A candidate that is already in the user's training history is the wrong one: the true item is held
+    out of the training data while the random negative sometimes is in it (about 2% of the pairs in task 2, about 5% in
+    task 4). (2) For all three tasks a candidate that never occurs in the training data is taken to be the true item, because the
+    random negatives are drawn from items that occur (this matters for about 4% of the pairs in task 5).
+
+6.2 Features common to tasks 2, 4 and 5 (PairContext.features)
+  - Six item-based co-occurrence scores (item exponent 0.6 / 0.75 / 0.9 / 0.9 / 0.75 / 1.0 with user down-weighting
+    0 / 0 / 0 / 1 / 0.5 / 1), log popularity of the candidate.
+  - Strongest-link features (4.5), the two implicit ALS models (two dot products each), the two BPR models (two features each),
+    the neural pair score (average of 5 nets).
+  - Tasks 2 and 4: four user-based co-occurrence scores (exponent 0.5 / 0.75 / 0.75 / 0.75, down-weighting 0 / 0 / 1 / 0.5).
+
+6.3 Task 4 time features
+  - Where the query time sits in the candidate item's own interaction history: share and number of the item's interactions before
+    the query time and after it, time since the first and until the last interaction, relative position; for kernel widths of
+    7 days, 60 days and 365 days the exponential-kernel sum of interactions around the query time and its share of the item's total.
+  - Interactions of the item within 30 days, 6 months and 2 years of the query time (raw and as a share of all of them), and the
+    distance to the item's 5 nearest interactions in time (smallest and mean).
+  - Similarity to the user's temporally nearest items: co-occurrence cosine to each of the 5 nearest items (nearest, sum over 3,
+    sum over 5, max), and over the 20 nearest items the co-occurrence cosine and the latent-space cosine, summed / averaged over
+    the nearest 3, 10 and 20 and as max, and with exponential time weights of 1 day, 30 days and 365 days.
+
+6.4 Task 5 order features
+  - The user's last interaction time is used as the query time. Interactions of the candidate within 90 days, 3 years and 1 year of
+    it (raw and share), distance to the candidate's nearest interactions in time.
+  - For each of the user's last five items: the co-occurrence cosine with the candidate; for the last three also the item-to-item
+    transition frequency last -> candidate (relative to the last item's outgoing transitions), candidate -> last (relative to the
+    candidate's outgoing transitions) and the skip-one transition count last -> (any) -> candidate.
+  - Over the user's last ten items: co-occurrence cosine and latent-space cosine summed / averaged and as max, with exponential
+    recency weights (decay constant 2 and 5 items).
+
+6.5 Pairwise classifier
+  For a pair of feature vectors (F1, F2) the design is [F1 - F2, F1, F2]. HistGradientBoostingClassifier (250 iterations, learning
+  rate 0.1, 31 leaves, min 40 samples per leaf, L2 1) trained on (positive, negative) with label 1 and (negative, positive) with
+  label 0, so it is symmetric by construction. For a test pair the first item is chosen if P(F1, F2) > P(F2, F1).
+
+6.6 Validation
+  3-fold cross-validation over the held-out positive / negative pairs. The accuracy on pairs that the rules do not decide is scaled
+  to the whole test set as raw * (1 - share decided by the history rule) + share decided by the history rule (the rule is always
+  right on its pairs). Task 2: 0.9492 (raw 0.9482). Task 4: 0.9337 (raw 0.9302). Task 5: 0.9266 (raw 0.9261).
+
+7. Task 6: time until the next interaction (absolute error)
+===========================================================
+  - Target and model: the conditional median of the gap. HistGradientBoostingRegressor with an absolute-error loss (300 iterations,
+    learning rate 0.06, 31 leaves, min 40 per leaf, L2 1) on log(1 + gap); the prediction is exp(.) - 1 times the calibration factor.
+  - Training examples: for each user with at least two interactions, the three most recent gaps of the training sequence (history
+    ending at row n-1, n-2 or n-3, target the following gap). An indicator marks the most recent one, which is what the test target
+    is (the gap after the user's last training interaction; the test row gives the next item).
+  - History features at the row where the history ends: time of the row, time to the dataset end (the 99.9% quantile of all
+    timestamps; the next interaction cannot be later), number of interactions so far, span since the first interaction and mean gap,
+    the last five gaps, median of the last three and five gaps, mean and standard deviation of the log gaps so far, running maximum
+    and minimum gap, mean of the last three and five log gaps, standard deviation of the last five log gaps, the last log gap minus
+    the mean log gap, running mean rating and the current rating, hour of day, day of week and day of year (as cyclic remainders).
+  - Next-item features (15): from the item given in the test file (the next item): the 10th, 50th and 90th percentile of the times
+    at which other users interacted with it relative to the user's current time, its popularity rate, the mean and median log gap
+    users had when they reached it, the time until the next and since the previous interaction with it after / before the current
+    time; and its link to the user's last item: co-occurrence cosine, transition counts last -> next and next -> last (raw and
+    normalised) and the log popularity of both.
+  - Leakage control: users are split at random into two halves. For training rows, all item statistics (timing quantiles, transitions,
+    co-occurrence) are computed from the OTHER half of the users, so a row never sees its own interaction; for the test rows they are
+    computed from all users.
+  - Calibration factor 1.15. The gap after a user's last training interaction is typically longer than the gaps the model sees in
+    training (gaps grow towards the end of a user's sequence, and the baseline's error on the real test set is about 12% above its
+    error on the held-out split). With an absolute-error metric a small upward correction of the median helps and costs little if
+    the shift is absent. 1.10, 1.15 and 1.20 were compared on the leaderboard and 1.15 was best; much larger factors were clearly
+    worse (1.30: 8.99M, 1.45: 9.28M).
+  - Validation: 4-fold cross-validation grouped by user; MAE on the most recent gap of each user (about 7.2M seconds, against about 12M
+    for the per-user-median baseline on the same split).
+
+8. What the neural nets contribute, and how they were tuned
+===========================================================
+  - The rating net was tuned by a random search over its own held-out MSE (learning rate, L2 weight, dropout, factor size k, history
+    sample size L, batch size, learning-rate decay; about 170 trials for task 3 and a similar number for task 1), then the best
+    settings were checked inside the full pipeline. In the full task 1 pipeline the stacked validation MSE went from 0.5399 to 0.5383
+    with three tuned nets and 0.5382 with eight (more nets did not help further). For task 3 it went from 0.6828 to 0.6823.
+    Net-alone MSE: 0.5845 for task 1 and 0.7327 for task 3 (best trials), clearly worse than the stack, so the nets act as one
+    more feature rather than as a replacement.
+  - On the pair tasks the networks changed the held-out accuracy by 0.001 or less (task 2 0.9484 -> 0.9492, task 4 0.9327 -> 0.9337,
+    task 5 0.9267 -> 0.9266 when going from one to five nets), which is within run-to-run noise.
+
+9. Things that were tried and did not help
+==========================================
+  - Task 6: a factorised personalised Markov chain for the transition between items, matching the density of the training offsets
+    to the test distribution, alternative cut-offs for the dataset end time, a recency trend in the calibration (a backtest showed
+    the error of the full model grows by only about 4% per step towards the end of a sequence, best factor about 1.05), larger
+    calibration factors, and several feature variants. All stayed within about 1% of the final model on the held-out split and none
+    improved the leaderboard.
+  - Tasks 1 and 3: averaging more than three nets (saturated), and using the 0-aware (unrated rows counted as 0) prediction for the
+    Assignment 1 leaderboard (it only matters for the HW3 autograder).
+
+10. Code map (assignment1.py)
+=============================
+  clipts, make_index, to_ids, csr          helpers for ids, timestamps and sparse matrices
+  item_knn_scores                          item-based and user-based neighbourhood scores (4.1)
+  TimeNeighbors                            nearest-in-time queries (4.6)
+  als_fit / als_predict                    explicit ALS with biases (4.2)
+  implicit_als                             implicit-feedback ALS with conjugate-gradient solves (4.3)
+  max_sim_feats                            strongest-link features (4.5)
+  bpr_train                                BPR matrix factorisation (4.4)
+  get_device, UserHistory, rating_nn,      neural base models (4.7)
+    fit_pair_nn
+  rating_task, _rating_fold,               tasks 1 and 3: stacking set, base models and features, second level (section 5)
+    _rating_level2
+  PairContext, pair_task, fit_pair_model   tasks 2, 4, 5: context, features, pairwise classifier, protocol (section 6)
+  task6                                    task 6 (section 7)
+  PROFILE, apply_profile, run_task, main   per-task settings of the submitted files and the command line

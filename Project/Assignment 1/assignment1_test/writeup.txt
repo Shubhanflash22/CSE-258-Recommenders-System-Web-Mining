@@ -1,0 +1,88 @@
+CSE 258 - Assignment 1 writeup (baseline configuration)
+=========================================================
+
+How to reproduce all six prediction files
+-----------------------------------------
+Needs Python with numpy, scipy, pandas and scikit-learn. Put assignment1.py next to the folder with the csv files, then run
+from that folder (PowerShell or any shell):
+
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --bag 16 --embed --bpr
+
+This writes task_1_predictions.csv ... task_6_predictions.csv into out_baseline. Add --validate to also print held-out scores.
+The flags only affect the tasks they are meant for, so one command is enough:
+  --bag 16   tasks 1 and 3: average 16 second-level boosting models
+  --embed    tasks 1 and 3: give the booster the raw latent factor vectors
+  --bpr      tasks 2, 4 and 5: add BPR latent-factor features
+Task 6 uses the built-in calibration factor of 1.15 (--task6-scale to change it).
+
+To run one task at a time (same flags, same result):
+
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --tasks 1 --bag 16 --embed
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --tasks 2 --bpr
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --tasks 3 --bag 16 --embed
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --tasks 4 --bpr
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --tasks 5 --bpr
+    python assignment1.py --data ..\assignment1_2026 --out out_baseline --tasks 6
+
+Tasks 1 and 3 also write task_N_predictions_zeroaware.csv. That file is for the HW3 autograder, which counts unrated rows as 0.
+Do not submit it to the Assignment 1 leaderboard, which skips them.
+
+Scores of this configuration on the leaderboard
+  Task 1 MSE 0.5410 | Task 2 acc 0.9442 | Task 3 MSE 0.7030 | Task 4 acc 0.9430 | Task 5 acc 0.9183 | Task 6 MAE 8.801M
+Runs are not bit-for-bit repeatable: scikit-learn's boosting holds out a random part of the data for early stopping, so a rerun
+moves by roughly 0.002 (accuracy) or 0.001-0.005 (MSE). Task 1 and 3 take about 10 minutes each here; the pair tasks are slower.
+
+Method
+------
+All code is in assignment1.py (numpy / scipy / pandas / scikit-learn only). Each task has its own function
+(task1() ... task6()). For every task I hold out part of the training data in the same way the test set was built, fit base models
+on the rest, train a gradient-boosting model on the held-out part, and check it with cross-validation. Corrupt timestamps
+(negative or far in the future) are clipped to [0, 2.3e9]. A rating of 0 means "not rated": zeros are never used as rating targets
+(models are fit and validated on rated rows only, predictions clipped to [1,5]), but those rows still count as interactions in the
+co-occurrence / latent-factor features, and the per-user and per-item share of unrated rows is a feature.
+
+Shared building blocks
+- Item-item co-occurrence scores (a cosine-like similarity with item-popularity normalisation) summed over the user's history.
+  Down-weighting co-occurrences that come from very active users (Adamic-Adar style) was the single most useful change.
+  User-user versions are used as well.
+- "Strongest link" features: maximum / top-3 mean similarity between a candidate item and any item in the user's history.
+- Implicit-feedback latent factors (ALS with conjugate-gradient solves, written in numpy), two models with different sizes.
+- Gradient boosting (scikit-learn HistGradientBoosting) on top of these features.
+
+Task 1 (rating prediction): ALS latent-factor model with user/item biases on the rated rows; item-based and user-based
+neighbourhood scores over the rating residuals; implicit-factor scores; user/item mean, spread, rating histogram, counts, unrated
+share and "era" (when the user's / item's interactions happened). A gradient-boosting regressor trained on a 12% held-out slice
+combines them. With --bag 16 the final prediction is the average of 16 boosting models, each fit on a random 85% of the held-out
+slice, and with --embed the raw user / item factor vectors are extra features. Held-out MSE about 0.54 on rated rows.
+
+Task 2 (which interaction is real): the wrong item in the test pairs is drawn in proportion to popularity (both items have the same
+average popularity), so personalised signal is what matters. Features: item-kNN scores with several normalisations, user-kNN
+scores, strongest-link features, implicit latent-factor scores, log popularity. A symmetric pairwise gradient-boosting classifier
+(trained on both orderings) compares the two candidates. The true item is held out of the training data, so a candidate that is
+already in the user's training history can only be the random one: such pairs (about 2%) are decided by that rule.
+With --bpr, two BPR matrix-factorisation models (trained against popularity-sampled negatives, like the test pairs) add score
+features. Accuracy about 0.944 on the leaderboard.
+
+Task 3 (rating with timestamp): task 1 model plus time features: where the timestamp falls in the user's history, the mean rating /
+residual of the user's temporally nearest ratings, and of the item's temporally nearest ratings. Same --bag and --embed options as
+task 1. Held-out MSE is 0.683 but the leaderboard gives 0.703, so the local number is optimistic for this task.
+
+Task 4 (interaction with timestamp): task 2 features plus time features: where the query time sits in the candidate item's own interaction history (share of its interactions before that time, exponential-kernel densities), how many interactions the candidate item received around
+the query time (30 days / 6 months / 2 years, raw and as a share of its total), distance to the item's nearest interactions in time,
+and the similarity between the candidate and the five items the user interacted with closest in time. The history rule (5% of the
+pairs) is applied. With --bpr the BPR scores are added. Accuracy about 0.943 on the leaderboard.
+
+Task 5 (next item): features based on the order of the user's history: similarity between the candidate and the user's last five
+items, item->item transition frequencies (next item and skip-one) from the last three items in both directions (series
+continuation), the task 2 co-occurrence / latent-factor features, and item popularity around the user's last timestamp. The held-out
+target is each user's last interaction. Rules: a candidate already in the history is wrong; a candidate never seen in training is the
+true held-out item. With --bpr the BPR scores are added. Accuracy about 0.918 on the leaderboard. The similarity to the last ten items (co-occurrence and latent-space, with recency decay) is also used.
+
+Task 6 (time delta, absolute-error metric): gradient boosting with an absolute-error loss on log(1+delta), i.e. a conditional median.
+Features: the user's delta history (last five deltas, medians, mean/std of log deltas, trend, min/max), activity rate, time of day /
+week / year, the time left before the dataset ends (the next interaction cannot be later), and information about the next item given
+in the test file (when other users interacted with it relative to the user's current time, how quickly users reach it, and its
+co-occurrence / transition link to the user's last item). Trained on the three most recent deltas of each user with an indicator for
+the most recent one. Held-out MAE about 7.2M seconds (the per-user-median baseline is about 12M on the same split). Because the gap
+after a user's last training interaction is typically longer than the gaps the model is trained on (gaps grow towards the end of a
+sequence), predictions are multiplied by a calibration factor of 1.15 (1.10, 1.15 and 1.20 were tried on the leaderboard and 1.15 was best).

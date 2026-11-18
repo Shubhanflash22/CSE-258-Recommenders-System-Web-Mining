@@ -1,0 +1,5 @@
+season,spearman_grid_vs_finish,mae_finish_equals_grid,mae_finishers_only
+2022,0.527,3.95,3.234
+2023,0.592,3.755,3.271
+2024,0.731,2.898,2.585
+2025,0.657,3.342,2.894
