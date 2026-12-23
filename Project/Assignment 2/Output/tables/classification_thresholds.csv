@@ -1,0 +1,13 @@
+task,split,threshold,predicted_positive,precision,recall
+podium,val,0.2,136,0.5,0.944
+top10,val,0.5,230,0.848,0.812
+podium,val,0.3,107,0.57,0.847
+top10,val,0.6,201,0.886,0.742
+podium,val,0.5,67,0.687,0.639
+top10,val,0.8,145,0.931,0.562
+podium,test,0.2,121,0.545,0.917
+top10,test,0.5,215,0.805,0.721
+podium,test,0.3,104,0.625,0.903
+top10,test,0.6,181,0.845,0.638
+podium,test,0.5,68,0.765,0.722
+top10,test,0.8,133,0.902,0.5

@@ -36,8 +36,9 @@ def leakage_test(base, feats, target_ords):
         ok &= same
     return ok
 
-last = int(base.ord.max())
-targets = [0, 1, 10, 22, 30, 46, 47, 60, 68, 70, 80, last]       # spread across all four seasons, incl. season openers
+first = lambda y, r: int(feats[(feats.season == y) & (feats["round"] == r)].ord.iloc[0])
+targets = [first(2014, 1), first(2014, 8), first(2016, 10), first(2018, 1), first(2020, 5), first(2022, 1),
+           first(2023, 12), first(2024, 1), first(2024, 13), first(2025, 1), first(2025, 12), int(base.ord.max())]   # openers and mid-season, every era
 print("\nLeakage test (outcomes of the target race and all later races hidden):")
 assert leakage_test(base, feats, targets), "LEAKAGE DETECTED: a feature uses information from the race it predicts"
 print("Leakage test passed.\n")

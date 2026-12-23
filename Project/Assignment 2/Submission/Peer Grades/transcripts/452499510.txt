@@ -1,0 +1,191 @@
+[00:00] Hi everyone, my name is Raden Louie, and today I'm presenting my CSC 158 Assignment 2 project on Playtime Aware Game Recommendation on Steam.
+[00:08] I'll be showing my exploratory data analysis and preprocessing pipeline, a progression of five recommendation models, a detailed test set evaluation and error analysis, and how my findings connect back to prior research on this dataset.
+[00:21] For this project, I'm using the Steam video game and bundle data collected by Julian McAuley's lab here at UCSD.
+[00:27] Prior work with this dataset is shown here. I'll come back to how my results compare to
+[00:31] these papers at the end, but first let's define the exact predictive task.
+[00:36] The predictive task I'm studying is Top K Implicit Feedback Recommendation. Given a
+[00:41] Steam user's history of played games, can we accurately rank unseen games by the likelihood
+[00:46] that the user will actually play them next? Steam is a large gaming platform that allows
+[00:50] users to purchase and play games all in one system. However, it has a massive domain-specific
+[00:55] quirk called the Steam Backlog Problem. Because of seasonal sales and cheap bundles, users
+[00:59] constantly buy games and never end up launching them. In the raw dataset of 5.15 million ownership
+[01:05] records, 36.25% of owned games have literally 0 minutes played, and 54.81% have under 60 minutes
+[01:13] played. On top of that, even among games that were played, the median playtime is 3.42 hours
+[01:19] while the mean is 25.92 hours which shows extreme right skew. If we treated simple game ownership
+[01:25] as a positive preference label, over a third of our training data would be pure noise, so I
+[01:29] formulate the problem in two ways first. I define a positive interaction as a game with playtime
+[01:36] forever greater than or equal to 60 minutes so our ground truth reflects genuine engagement with the
+[01:40] game, and second I use log 1 plus playtime in hours as an engagement confidence signal
+[01:46] during model training to make sure my model's predictions are valid and free of data leakage
+[01:52] we design a strict evaluation protocol after filtering to games played for at least 60 minutes
+[01:58] we apply iterative five core filtering keeping only users in games with at least five played
+[02:03] interactions then we perform a per user leave one out split for every user we hold out one
+[02:09] play game for validation one play game for testing and use the remaining play games for training
+[02:14] To prevent leakage, all popularity counts, item similarity matrices, user genre profiles,
+[02:20] and Latin factor embeddings are fixed strictly on the training set.
+[02:24] When evaluating on validation and test sets, we pair each user's single held-up positive game
+[02:29] with 99 randomly sampled negative games. During this negative sampling, we mask out all games
+[02:34] the user owns in the raw dataset, which includes their 0-hour backlog gains, so that we never
+[02:38] unfairly penalize a model for ranking a game the user already owns. We evaluate every model using
+[02:46] AUC, Hitrate at 10, and NDCG at 10, with NDCG at 10 as our primary metric because real storefronts
+[02:52] care most about putting the right game at the very top of the recommendation list.
+[03:02] Let's jump into the notebook to look at the data collection, exploratory analysis,
+[03:05] and preprocessing code. First, I set a fixed random seed of 42 for reproducibility and
+[03:12] and define our preprocessing thresholds minPlaytimeMinutes
+[03:15] equals 60, minUserInteractions equals 5,
+[03:17] and minInteractions equals 5.
+[03:21] We're using two files from the Steam dataset,
+[03:24] AustralianUsersItems.json.gz, which
+[03:26] contains user libraries and cumulative playtimes
+[03:29] in minutes, and steamGames.json.gz,
+[03:32] which contains store metadata like genres, tags, price,
+[03:35] and developer.
+[03:36] Looking at the first five rows of DFRaw,
+[03:40] you can immediately see the backlog problem in action.
+[03:43] This user owns 5 classic Valve games, 3 of which have 0 minutes played and 2 of which
+[03:50] have under 10 minutes.
+[03:55] We quantify this across the full raw dataset.
+[03:58] We start with 5,153,209 raw ownership records spanning 70,912 unique users and 10,978 unique
+[04:07] games.
+[04:08] As mentioned on the slides, 36.25% have 0 playtime and 54.81% have under 60 minutes.
+[04:15] Looking at rows 5 and 6 show us that among played games, the median playtime is 3.42 hours,
+[04:21] whereas the mean is 25.92 hours, more than 7 times higher. This difference is driven by
+[04:27] players who've seen hundreds or thousands of hours into big multiplayer titles.
+[04:35] Cell 4 visualizes these distributions. On the left, we plot the log10 playtime in hours for
+[04:40] played games, with the red dashed line marking our 1 hour threshold. Even on a log scale,
+[04:45] playtime spans several orders of magnitude, which is why we apply a log 1 plus hours
+[04:50] transformation later instead of feeding raw minutes into our models. In the middle,
+[04:54] we plot the number of played games per user on a log scale, showing a wide spread from casual
+[04:59] gamers with handful of titles to dedicated gamers with hundreds of games. On the right, we see the
+[05:06] classic long tail distribution of players per game. A small fraction of blockbuster titles have
+[05:11] tens of thousands of players, while thousands of indie and niche games have very few players.
+[05:16] This long-tail skew is going to be super important when we do our error analysis in section 4.
+[05:26] Here we inspect the head of distribution. The top 10 most played games of this dataset's time
+[05:31] are dominated by massive multiplayer and sandbox titles such as Counter- Global Offensive
+[05:35] with 41,808 players and 122.5 median hours played, followed by Garry's Mod, Left 4 Dead 2,
+[05:43] Unturned, Terraria, Portal 2, and Skyrim. We can also check metadata coverage showing that 87.98%
+[05:50] of played interactions match an entry in SteamGames.json.gz and the bar chart shows that
+[05:57] the top 12 genres in the catalog are indie, action, casual, adventure, strategy, and so on.
+[06:07] In Cell 6, we execute our pre-processing pipeline. First, we deduplicate user ID-item ID pairs by
+[06:14] keeping the maximum playtime and we save raw owned map which is the complete set of every game each
+[06:20] user owns including unplayed ones specifically for negative sampling masking later. Next we filter
+[06:26] to playtime forever greater than equal to 60 minutes and run an iterative five core loop until
+[06:31] every remaining user has at least five played games and every remaining game has at least five
+[06:36] players. This leaves us with a clean data set of 2,272,202 interactions across 56,833 users and
+[06:46] 6,385 games with a matrix density of 0.6262%. We then map users and items to contiguous integers
+[06:54] indiced 0 through u-1 and 0 through i-1 and compute log playtime equals np.log1p
+[07:03] playtime forever, over 60. In cell 7, we perform the leave-one-out split. We shuffle the filtered
+[07:11] interactions with seed equals 42, group by user, and take index 0 for test, index 1 for validation,
+[07:18] and everything from index 2 onward for training. That gives us 2,158,536 training interactions,
+[07:25] 56,833 validation interactions and 56,833 test interactions finally build eval can't build eval
+[07:35] candidates pre-samples 99 unknowns negative games for every user in validation and test putting the
+[07:41] true positive at index zero so every single model is evaluated on the same exact candidate list
+[07:46] now let's move on to section three modeling we formulate the task as learning a scoring function
+[07:57] y hat u i equals f of u i that ranks candidate games i for user u. To isolate the impact of
+[08:05] each modeling idea and to compare simple baselines against coarse content models and our playtime
+[08:10] extension, I implemented a progression of five models. 1. Global popularity, our trivial baseline
+[08:16] which ranks games purely by training player count. 2. Genre match popularity, a content-based
+[08:22] baseline that combines each user's genre profile from the metadata file with log1 plus popularity.
+[08:28] Two, item-to-item Jacquard similarity, a classic neighborhood collaborative filtering model.
+[08:33] Four, standard BPR matrix factorization with 32 latent factors optimizing pairwise ranking loss
+[08:39] via SGD. And five, our extension, playtime weighted BPR, which scales each positive
+[08:45] interaction's gradient scale by its log playtime confidence.
+[08:48] Let's take a look at the math behind playtime-weighted BPR.
+[08:54] Standard BPR optimizes a pairwise ranking loss that pushes a user's predicted score
+[08:57] for a played game i above an unplayed negative game j with L2 regularization on the embeddings.
+[09:04] The limitation of standard BPR is that it treats a game someone played for 65 minutes
+[09:08] identically to a game they played for 500 hours.
+[09:12] In playtime-weighted BPR, we introduce a confidence weight, wUi equals 1 plus alpha times the
+[09:18] log of 1 plus playtime in hours.
+[09:22] When alpha equals 0, this reduces exactly to standard BPR.
+[09:25] When alpha is greater than 0, games with deeper engagement receive stronger grading updates.
+[09:30] As we'll see in the notebook, tuning alpha on the validation set is critical as performance
+[09:35] peaks cleanly at alpha equals 0.5 and collapses if we push alpha too high.
+[09:45] In cell 8, evaluate model takes any model scoring function and evaluates it across all
+[09:50] 56,833 users.
+[09:53] Because index 0 is always the ground truth positive item, we compute exact pairwise AUC
+[09:58] counting ties at 0.5, find the positive items rank conservatively, and compute hit rate
+[10:03] at 10 and ndcg at 10.
+[10:09] Global popularity simply counts training appearances per game in 0.03 seconds, even though it has
+[10:14] zero personalization, it achieves a validation AUC of 0.9552 and NDCG at 10 of 0.6325,
+[10:23] which shows how strong popularity bias is on Steam.
+[10:28] Genre match popularity builds a normalized genre preference vector for each user from
+[10:33] their training games, computes a candidate's game average genre affinity, and multiplies
+[10:38] one plus affinity times log one p item pop. Interestingly, its validation ndcg at 10 drops
+[10:45] to 0.6020. We'll make sure to take a look at this in section 4. In cell 11, we implement
+[10:53] item-to-item Jacquard similarity. Rather than writing slow Python loops over 6385 items,
+[11:00] I construct a sparse binary user-item matrix R train using scipy.sparse.csrmatrix and compute
+[11:07] the full item-by-item co-occurrence matrix in one line via rtrain.t at rtrain. Then I divide each
+[11:13] co-occurrence count by the union size, the size of ui plus the size of uj minus the size of ui
+[11:19] intersect uj, and zero out the diagonal. The entire similarity matrix builds in just 1.93 seconds and
+[11:26] validation NDCG at 10 jumps from 0.6325 up to 0.6776. In cell 12, I implemented BPR matrix
+[11:41] factorization from scratch in pure numpy so we have full control over the loss function and
+[11:46] weighting. We initialize user embeddings p and item embeddings q of dimension k equals 32 from
+[11:52] a small normal distribution plus item bias terms b. In the fit method, we pre-compute the per
+[11:57] interaction confidence vector's weights equals 1.0 plus self.alpha playtime times log playtime.
+[12:04] Each epoch shuffles all 2.16 million training interactions, samples a negative item j per
+[12:11] interaction using fast rejection sampling against the user's training set and processes mini-batches
+[12:16] of size 2048. Inside the batch loop, we compute the score difference x uij, apply a numerically
+[12:22] clipped sigmoid, and scale the gradient by self.lr times wb times signeg. One thing to note is that
+[12:29] because the same user or item id can appear multiple times in a single mini-batch, we use
+[12:34] np.add.at instead of the standard plus equals indexing so that duplicate gradient updates
+[12:40] accumulate properly rather than overwriting each other. Training for 15 epochs takes about
+[12:48] 68 seconds for both models. Standard BPR alpha equals zero achieves a validation AUC of 0.9689
+[12:55] and NDCG at 10 of 0.6795. Playtime weighted BPR alpha is equal to 0.5 improves across the board
+[13:05] to 0.9727 AUC and 0.7034 NDCG at 10. Here we plot the BPR training loss across all 15 epochs.
+[13:27] Here we plot the BPR training loss across all 15 epochs. Both curves decrease smoothly and
+[13:33] begin to level off. One important clarification here is that the orange curve for playtime
+[13:37] weighted BPR sits above the blue curve not because it fits worse, but because every interaction's
+[13:42] loss term is multiplied by w is greater than or equal to 1, which shifts the y-axis
+[13:48] scale upwards. To prove we didn't just guess alpha is equal to 0.5, I ran a validation hyper
+[13:57] parameter sweep across alpha is equal to 0, 0.25, 0.5, 1.0, and 2.0. Looking at the plot, validation
+[14:06] NDCG at 10 rises from 0.6795 at alpha is equal to 0 to 0.6975 at alpha is equal to 0.25 peaks
+[14:18] cleanly at 0.7304 at alpha is equal to 0.5 dips slightly to 0.6953 at 1.0 and then collapses to
+[14:27] 0.5386 at alpha is equal to 2.0. The reason it collapses at alpha is equal to 2.0 is because
+[14:35] large weights on 500 hour multiplayer outliers effectively multiply the learning rate on those
+[14:40] pairs causing gradient updates to overshoot and destabilize the embeddings so alpha equals 0.5
+[14:45] is the clear validated optimal choice now let's evaluate all five models on the held out test set
+[14:57] in section four looking at the results table in cell 15 and the grouped bar chart in cell 16
+[15:04] so here's both of them playtime weighted bpr at alpha equals 0.5 is the clear winner on every
+[15:10] single metric. It achieves 0.9729 AUC, 0.9288 hit rate at 10, and 0.7033 NDCG at 10. That beats out
+[15:20] standard BPR, item-to-item jacquard, global popularity, and genre match popularity. Although
+[15:27] item-to-item jacquard trains in under 2 seconds and gets very close to standard BPR of 0.687
+[15:34] versus .808 NDCG at 10, playtime-weighted BPR takes about 67 seconds, identical to standard BPR,
+[15:42] but delivers a meaningful jump in ranking quality. To understand where our models actually win
+[15:50] and why genre-matched popularity underperformed, I ran a sliced error analysis in cell 17,
+[15:56] partitioning the 56,833 test cases into three equal sized tiers based on the target game's
+[16:04] training popularity. Head-slash-popular games top 33%, mid-tier games the middle 33%, and long-tail
+[16:11] games the bottom 33%. The table shows two important things. First, it explains our negative
+[16:16] result on genre match popularity. On head games, global popularity scores .9600 whereas genre match
+[16:23] popularity drops to 0.8918 because compressing raw popularity with log1p weakened its ability
+[16:29] to separate extremely popular games from average games. Meanwhile, on long tail games,
+[16:35] genre match popularity actually did beat global popularity, 0.2621 versus 0.2445.
+[16:42] Secondly, the long tail column shows the biggest takeaway of the entire project.
+[16:46] On popular head games, every model scores above 0.93 because recommending CSGO or Gary's mod is
+[16:52] easy, but on niche longtail games, global popularity completely collapses to 0.2445
+[16:58] NDCG at 10, IDA lifts that to 0.3139, standard BPR reaches 0.3485 and playtime weighted BPR
+[17:08] jumps all the way to 0.4120. That's about a 70% relative improvement over global popularity
+[17:15] and a 20% relative improvement over standard BPR. It proves that playtime weighting isn't just
+[17:20] memorizing popular titles it's learning sharper user taste for niche game discovery
+[17:27] and this slide here shows everything that i've just covered but it summarizes it
+[17:36] to wrap up section 5 let's connect our findings back to three key papers that use the steam data
+[17:40] set in 2017 in 2017 pothock gupta and mcauley introduced this data set to study personalized
+[17:47] bundle recommendation by extending bpr with bundle level features in 2018 kang and mcauley
+[17:53] used the Steam review histories to benchmark self-attentive sequential recommendation or SAS
+[17:58] RAC against Markov chains and RNNs. And again, in 2018, Juan and McAuley studied monotonic behavior
+[18:04] chains, showing that Steam user actions follow a natural engagement hierarchy from purchase to
+[18:11] play to recommend, and that modeling deeper engagement signals beats naive ownership-only
+[18:16] models. Our results directly reinforce Wong and McCauley's findings. Filtering out the 36.25%
+[18:24] zero playtime backlog and weighing BPR by log playtime produced consistent gains across every
+[18:29] metric, especially on long tail games. Some limitations and future steps. Pure collaborative
+[18:36] filtering models like Jacquard and BPR cannot score brand new games with zero players. A natural
+[18:41] next step would be a hybrid model, such as LightFM or factorization machines. That fuses
+[18:47] our playtime-weighted embeddings with the genres, tags, and price features from steamgames.json.gz.
+[18:53] Our leave-one-out split doesn't enforce chronological play order. Incorporating timestamps
+[18:58] from version 2 review dataset would allow strict temporal split and sequential models.
+[19:03] And while we tuned alpha systematically, a wider grid search over n factors and regularization
+[19:09] or capping extreme playtime outliers could stabilize training at higher alpha values
+[19:13] and push performance even further.
+[19:18] That concludes my presentation on playtime-aware game recommendation on Steam.
+[19:22] Thank you for watching, thank you in advance for peer grading, and I hope you have a wonderful
+[19:25] winter break.

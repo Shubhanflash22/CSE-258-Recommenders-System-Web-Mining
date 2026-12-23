@@ -1,0 +1,19 @@
+# Temporary pod used only to clean the volume and copy the Ablation folder onto it. Delete it right after the copy.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ab-loader
+spec:
+  restartPolicy: Never
+  containers:
+  - name: loader
+    image: alpine:3.19
+    command: ["sh", "-c", "sleep 3600"]
+    resources:
+      requests: {cpu: "200m", memory: "256Mi"}
+      limits: {cpu: "200m", memory: "256Mi"}
+    volumeMounts:
+    - {name: work, mountPath: /work}
+  volumes:
+  - name: work
+    persistentVolumeClaim: {claimName: fsr-data}

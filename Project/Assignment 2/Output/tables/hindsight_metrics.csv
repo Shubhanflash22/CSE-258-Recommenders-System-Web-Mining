@@ -1,0 +1,7 @@
+split,predictor,races,scored_per_race,mae_finishers,exact_hits,within1,within2
+rolling 2019-2024,finish = grid,128,17.53,2.9915,2.883,6.836,9.734
+rolling 2019-2024,headline (median5_anch),128,17.53,2.2941,2.977,7.758,11.43
+rolling 2019-2024,hindsight (retirees removed),128,17.53,2.2041,3.586,8.633,11.867
+2025 test,finish = grid,24,17.67,2.8939,3.458,7.333,10.125
+2025 test,headline (median5_anch),24,17.67,2.285,3.208,7.917,11.583
+2025 test,hindsight (retirees removed),24,17.67,2.2642,4.25,9.0,11.458

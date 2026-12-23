@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finish Order Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* Direction: F1 broadcast look. Near-black base, white type, one red accent. Five pages: Race, Season performance, Charts, Drivers & teams, Models. */
+:root {
+  --bg: #15151E; --panel: #1E1E2A; --panel2: #272735; --line: #3A3A4A; --ink: #FFFFFF; --muted: #A0A0B0;
+  --red: #E10600; --good: #00D26A; --warn: #FFD400; --grey: #7C7C8C;
+  --gold: #D4AF37; --silver: #B8BCC4; --bronze: #B87333;
+  --font: "Titillium Web", "Segoe UI", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); }
+body { color: var(--ink); font: 400 15px/1.45 var(--font); }
+button, select { font-family: var(--font); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+header.top { background: #000; border-bottom: 3px solid var(--red); position: sticky; top: 0; z-index: 10; }
+.top-in { max-width: 1120px; margin: 0 auto; padding: 0 16px; display: flex; align-items: stretch; flex-wrap: wrap; gap: 0 24px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 12px 0; font-weight: 900; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; font-style: italic; }
+.brand i { width: 14px; height: 26px; background: var(--red); transform: skewX(-20deg); display: inline-block; }
+nav.tabs { display: flex; flex: 1 1 auto; gap: 2px; overflow-x: auto; }
+nav.tabs button { background: transparent; border: 0; border-bottom: 4px solid transparent; color: var(--muted); padding: 0 14px; font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .05em; cursor: pointer; white-space: nowrap; min-height: 52px; }
+nav.tabs button:hover { color: var(--ink); }
+nav.tabs button[aria-current="page"] { color: var(--ink); border-bottom-color: var(--red); }
+.years { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+.years button { background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-weight: 700; padding: 6px 14px; border-radius: 3px; cursor: pointer; font-size: 15px; }
+.years button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+
+/* ---------- layout ---------- */
+main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 56px; display: flex; flex-direction: column; gap: 22px; }
+h1.page { margin: 0; font-weight: 900; font-size: 34px; line-height: 1.05; text-transform: uppercase; font-style: italic; text-wrap: balance; }
+h1.page span { color: var(--red); }
+.lead { color: var(--muted); margin: 6px 0 0; max-width: 70ch; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 18px; }
+.panel h2 { margin: 0 0 4px; font-weight: 700; font-size: 17px; text-transform: uppercase; letter-spacing: .06em; }
+.panel h2::before { content: ""; display: inline-block; width: 4px; height: 15px; background: var(--red); margin-right: 8px; vertical-align: -2px; }
+.cap { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.bar select { height: 42px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 3px; padding: 0 12px; font-size: 16px; font-weight: 600; min-width: 0; }
+.bar .grow { flex: 1 1 280px; }
+.ibtn { width: 42px; height: 42px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 3px; cursor: pointer; font-size: 18px; }
+.ibtn:hover { border-color: var(--red); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 3px; overflow: hidden; }
+.seg button { background: var(--panel); border: 0; color: var(--muted); padding: 10px 16px; font-weight: 600; cursor: pointer; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #000; }
+.note { color: var(--muted); font-size: 13px; }
+
+/* ---------- podiums ---------- */
+.pods { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pod h2 { margin-bottom: 14px; }
+.steps { display: grid; grid-template-columns: 1fr 1.1fr 1fr; gap: 6px; align-items: end; min-height: 250px; }
+.step { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.who { padding: 0 4px 8px; text-align: center; min-width: 0; }
+.who .code { font-weight: 900; font-size: 26px; line-height: 1; letter-spacing: .03em; }
+.who .nm { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.who .tm { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who .st { font-size: 12px; font-weight: 700; margin-top: 4px; }
+.st.hit { color: var(--good); } .st.miss { color: var(--muted); }
+.block { border-top: 5px solid var(--grey); background: linear-gradient(180deg, var(--panel2), #1A1A25); display: flex; align-items: flex-start; justify-content: center; font-weight: 900; font-size: 44px; line-height: 1; padding-top: 8px; font-style: italic; border-radius: 3px 3px 0 0; }
+.p1 .block { height: 118px; color: var(--gold); } .p2 .block { height: 88px; color: var(--silver); } .p3 .block { height: 66px; color: var(--bronze); }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
+.summary b { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.summary span { color: var(--muted); }
+
+/* ---------- tables ---------- */
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; padding: 8px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th.n, td.n { text-align: right; }
+tbody tr:hover { background: var(--panel2); }
+tr.clk { cursor: pointer; }
+.drv { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.stripe { width: 5px; height: 24px; border-radius: 1px; flex: none; }
+.drv .code { font-weight: 900; font-size: 17px; letter-spacing: .03em; }
+.drv .nm { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td.gridc { font-weight: 700; width: 90px; white-space: nowrap; }
+td.fin, td.exp { font-weight: 900; font-size: 18px; width: 120px; }
+td.fin.match, td.exp.match { color: var(--good); }
+td.exp.m0, td.hind.m0 { color: var(--good); }
+td.exp.m1, td.hind.m1 { color: #8FE3B0; }
+td.exp.m2, td.hind.m2 { color: #CFE8A6; }
+td.miss { font-weight: 700; width: 80px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+.key b { font-weight: 900; font-size: 15px; margin-right: 5px; }
+.tile.cmp .v small { font-size: 15px; font-weight: 600; color: var(--muted); }
+table.mt th, table.mt td { padding: 7px 8px; }
+table.mt th.n { white-space: normal; text-align: center; line-height: 1.15; min-width: 70px; }
+table.mt td.n { text-align: center; }
+td.m0 { color: var(--good); } td.m1 { color: #8FE3B0; } td.m2 { color: #CFE8A6; } td.m3 { color: #fff; } td.mdnf { color: #55556A; }
+table.mt td.exp { font-weight: 900; font-size: 16px; width: auto; }
+table.mt .ours { background: rgba(225, 6, 0, .10); }
+table.mt tfoot td { border-top: 2px solid var(--line); border-bottom: 0; }
+td.sumh { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+td.sumv { font-weight: 900; font-size: 16px; }
+td.sumv.best { color: var(--good); }
+.tag { font-size: 10px; font-weight: 700; border: 1px solid var(--warn); color: var(--warn); border-radius: 2px; padding: 0 4px; margin-left: 6px; vertical-align: 3px; letter-spacing: .04em; }
+
+/* ---------- tiles ---------- */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 3px; padding: 12px 14px; }
+.tile .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+.tile .v { font-weight: 900; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .s { color: var(--muted); font-size: 13px; }
+
+/* ---------- charts ---------- */
+svg.chart { width: 100%; height: auto; display: block; }
+.ax { fill: var(--muted); font: 400 10.5px var(--font); }
+.axl { fill: var(--muted); font: 600 11px var(--font); }
+.vl { fill: var(--ink); font: 700 10.5px var(--font); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+.legend i.ln { height: 3px; vertical-align: 3px; }
+
+@media (max-width: 820px) {
+  .pods, .cols2 { grid-template-columns: 1fr; }
+  h1.page { font-size: 28px; }
+  .steps { min-height: 0; }
+  .who .code { font-size: 22px; }
+  .hide-s { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><i></i>Finish Order Predictor</div>
+  <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+  <div class="years" id="years" role="group" aria-label="Season"></div>
+</div></header>
+<main id="view"></main>
+
+<script>
+const DATA = __DATA__;
+const $ = (id) => document.getElementById(id);
+const YEARS = Object.keys(DATA.seasons).sort();
+const PAGES = [["race", "Race"], ["performance", "Season performance"], ["charts", "Charts"], ["drivers", "Drivers & teams"], ["models", "Models"]];
+const S = { year: YEARS[YEARS.length - 1], race: 0, page: "race", mode: "driver", sel: null, mrace: 0 };
+const f1 = (x) => x.toFixed(1), f2 = (x) => x.toFixed(2);
+const signed = (d) => d > 0 ? "+" + d : d === 0 ? "0" : String(d);
+const mean = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+const tc = (t) => DATA.teams[t] || { name: t, color: "#888" };
+
+/* ---------- data helpers ---------- */
+function rankArr(v) { const o = v.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]), r = new Array(v.length);
+  for (let i = 0; i < o.length;) { let j = i; while (j + 1 < o.length && o[j + 1][0] === o[i][0]) j++; const a = (i + j) / 2 + 1; for (let k = i; k <= j; k++) r[o[k][1]] = a; i = j + 1; } return r; }
+function pearson(a, b) { const n = a.length, ma = mean(a), mb = mean(b); let sab = 0, saa = 0, sbb = 0;
+  for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; } return sab / Math.sqrt(saa * sbb); }
+function decode(race) {
+  const rows = race.rows.map(r => ({ code: r[0], name: r[1], team: r[2], grid: r[3], pred: r[4], act: r[5], fin: r[6] === 1, p3: r[7], raw: r[9], hind: r[10], pl: r[11] === 1 }));
+  const order = [...rows].sort((a, b) => a.pred - b.pred || a.raw - b.raw || a.grid - b.grid);
+  order.forEach((r, i) => r.rank = i + 1);
+  const fr = rows.filter(r => r.fin);                                   // retirements are shown as DNF and not scored
+  const n = fr.length, abs = fr.reduce((s, r) => s + Math.abs(r.pred - r.act), 0), gabs = fr.reduce((s, r) => s + Math.abs(r.grid - r.act), 0);
+  const cnt = (k, key) => fr.filter(r => Math.abs(Math.round(key(r)) - r.act) <= k).length;
+  const w = { m0: cnt(0, r => r.pred), m1: cnt(1, r => r.pred), m2: cnt(2, r => r.pred), g0: cnt(0, r => r.grid), g1: cnt(1, r => r.grid), g2: cnt(2, r => r.grid) };
+  return { rows, n, abs, gabs, mae: abs / n, gmae: gabs / n, w,
+    rho: pearson(rankArr(fr.map(r => r.pred)), rankArr(fr.map(r => r.act))), hits: order.slice(0, 3).filter(r => r.act <= 3).length };
+}
+const cache = {};
+function season(y = S.year) { if (!cache[y]) cache[y] = DATA.seasons[y].races.map(r => ({ meta: r, m: decode(r) })); return cache[y]; }
+function allRows(y = S.year) { return season(y).flatMap(r => r.m.rows.map(x => ({ ...x, round: r.meta.round }))); }
+function totals(y = S.year) { const s = season(y);
+  const t = s.reduce((a, r) => ({ n: a.n + r.m.n, abs: a.abs + r.m.abs, gabs: a.gabs + r.m.gabs, hits: a.hits + r.m.hits, rho: a.rho + r.m.rho, beat: a.beat + (r.m.mae < r.m.gmae ? 1 : 0), w2: a.w2 + r.m.w.m2, g2: a.g2 + r.m.w.g2 }), { n: 0, abs: 0, gabs: 0, hits: 0, rho: 0, beat: 0, w2: 0, g2: 0 });
+  return { ...t, mae: t.abs / t.n, gmae: t.gabs / t.n, rho: t.rho / s.length, races: s.length }; }
+
+/* ---------- small svg helpers ---------- */
+function mk(w, h, m) { return { w, h, l: m[0], t: m[1], r: m[2], b: m[3], iw: w - m[0] - m[2], ih: h - m[1] - m[3] }; }
+const X = (f, a, b) => (v) => f.l + (v - a) / (b - a) * f.iw;
+const Y = (f, a, b) => (v) => f.t + f.ih - (v - a) / (b - a) * f.ih;
+function gridY(f, y, ticks, fmt = (v) => v) { return ticks.map(v => `<line x1="${f.l}" x2="${f.w - f.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text class="ax" x="${f.l - 7}" y="${y(v) + 3.5}" text-anchor="end">${fmt(v)}</text>`).join(""); }
+const svg = (f, body, label) => `<svg class="chart" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="${label}">${body}</svg>`;
+
+/* ---------- chrome ---------- */
+function renderChrome() {
+  $("tabs").innerHTML = PAGES.map(([k, l]) => `<button data-p="${k}" ${S.page === k ? 'aria-current="page"' : ""}>${l}</button>`).join("");
+  $("years").innerHTML = YEARS.slice().reverse().map(y => `<button data-y="${y}" aria-pressed="${y === S.year}">${y}</button>`).join("");
+  $("years").style.display = S.page === "models" ? "none" : "";
+  $("tabs").querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.p));
+  $("years").querySelectorAll("button").forEach(b => b.onclick = () => { S.year = b.dataset.y; S.race = Math.min(S.race, season().length - 1); S.sel = null; render(); });
+}
+function go(p, race) { if (race !== undefined) S.race = race; S.page = p; try { history.replaceState(null, "", "#" + p); } catch (e) {} render(); window.scrollTo(0, 0); }
+function foot() { const last = S.year === YEARS[YEARS.length - 1];
+  return `<p class="note">${DATA.seasons[S.year].note} ${last ? "This is the held-out test season: nothing was tuned on it." : "This season was used for validation, so model settings were chosen using it. Only " + YEARS[YEARS.length - 1] + " is a pure test."} Drivers who retire are marked DNF and are not scored.</p>`; }
+
+/* ---------- PAGE 1: race ---------- */
+function podium(title, list, kind) {
+  const place = (r, p) => {
+    if (!r) return `<div class="step p${p}"><div class="block">${p}</div></div>`;
+    const st = kind === "actual" ? (r.rank <= 3 ? `<div class="st hit">Predicted P${r.rank}</div>` : `<div class="st miss">Predicted P${r.rank}</div>`)
+      : (r.act <= 3 ? `<div class="st hit">Finished P${r.act}</div>` : `<div class="st miss">${r.fin ? "Finished P" + r.act : "Did not finish"}</div>`);
+    return `<div class="step p${p}"><div class="who"><div class="code">${r.code}</div><div class="nm">${r.name}</div><div class="tm">${tc(r.team).name}</div>${st}</div><div class="block" style="border-top-color:${tc(r.team).color}">${p}</div></div>`;
+  };
+  return `<div class="panel pod"><h2>${title}</h2><div class="steps">${place(list[1], 2)}${place(list[0], 1)}${place(list[2], 3)}</div></div>`;
+}
+function pageRace() {
+  const s = season(), { meta, m } = s[S.race];
+  const byAct = [...m.rows].sort((a, b) => a.act - b.act).slice(0, 3), byPred = [...m.rows].sort((a, b) => a.rank - b.rank).slice(0, 3);
+  const rows = [...m.rows].sort((a, b) => a.grid - b.grid || a.code.localeCompare(b.code));
+  const diff = m.gmae - m.mae;
+  return `
+  <div><h1 class="page">Race <span>day</span></h1><p class="lead">Pick a race. See the real podium next to the one our model expected, using only what was known before the start.</p></div>
+  <div class="bar">
+    <button class="ibtn" id="prev" aria-label="Previous race">&#8592;</button>
+    <select id="raceSel" class="grow" aria-label="Race">${s.map((r, i) => `<option value="${i}" ${i === S.race ? "selected" : ""}>Round ${r.meta.round} &nbsp;${r.meta.name}</option>`).join("")}</select>
+    <button class="ibtn" id="next" aria-label="Next race">&#8594;</button>
+  </div>
+  <div class="summary"><span><b>${meta.name}</b></span><span>${meta.date}</span><span>Podium picked <b>${m.hits} of 3</b></span>
+    <span>Average miss <b>${f1(m.mae)}</b> positions</span><span>Starting-grid guess <b>${f1(m.gmae)}</b> ${Math.abs(diff) < 0.05 ? "(level)" : diff > 0 ? "(we did better)" : "(grid did better)"}</span></div>
+  <div class="tiles">
+    <div class="tile cmp"><div class="k">Average miss</div><div class="v">${f1(m.mae)} <small>vs ${f1(m.gmae)}</small></div><div class="s">positions per finisher: model vs start-order guess</div></div>
+    <div class="tile cmp"><div class="k">Within 2 places</div><div class="v">${m.w.m2} <small>vs ${m.w.g2}</small></div><div class="s">of ${m.n} finishers: model vs start-order guess</div></div>
+    <div class="tile cmp"><div class="k">Within 1 place</div><div class="v">${m.w.m1} <small>vs ${m.w.g1}</small></div><div class="s">of ${m.n} finishers: model vs start-order guess</div></div>
+    <div class="tile cmp"><div class="k">Exactly right</div><div class="v">${m.w.m0} <small>vs ${m.w.g0}</small></div><div class="s">of ${m.n} finishers: model vs start-order guess</div></div>
+  </div>
+  <p class="note" style="margin-top:-8px">Counts use the model's prediction rounded to a whole place, the same scoring as the report. Exact hits are rare for any method, which is why we also count near misses.</p>
+  <div class="pods">${podium("Actual podium", byAct, "actual")}${podium("Predicted podium", byPred, "pred")}</div>
+  <div class="panel"><h2>Starting grid and finish</h2><p class="cap">Drivers in starting order. Expected finish is our model's predicted order for the race. Retired drivers are marked DNF and not scored.</p>
+    <div class="key"><span><b style="color:var(--good)">0</b>exactly right</span><span><b style="color:#8FE3B0">1</b>one place off</span><span><b style="color:#CFE8A6">2</b>two places off</span><span>The Miss column is actual finish minus expected finish: + means they finished behind our expectation, - means ahead.</span></div>
+    <p class="cap"><b>Hindsight order</b> is not a prediction: it is the same model order after removing the drivers who actually retired and re-ranking the rest, shown only to measure what not knowing the retirements costs. Expected finish is the order of the predictions (each position used once); the scores on the other pages use the unrounded prediction.</p>
+    <table><thead><tr><th>Grid</th><th>Driver</th><th class="hide-s">Team</th><th>Actual finish</th><th>Expected finish</th><th title="Actual finish minus expected finish. Plus: finished behind the expectation. Minus: finished ahead.">Miss</th><th title="The model's own order with the drivers who actually retired removed and the rest re-ranked. Uses who retired, so it is not a prediction.">Hindsight order</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="gridc">${r.grid}${r.pl ? '<span class="tag" title="Started from the pit lane">PL</span>' : ""}</td><td><div class="drv"><span class="stripe" style="background:${tc(r.team).color}"></span><div><div class="code">${r.code}</div><div class="nm">${r.name}</div></div></div></td>
+      <td class="hide-s">${tc(r.team).name}</td><td class="fin ${r.fin && r.act === r.rank ? "match" : ""}">${r.fin ? r.act : '<span class="tag" style="margin-left:0;font-size:13px;padding:1px 6px">DNF</span>'}</td><td class="exp ${r.fin ? "m" + Math.min(3, Math.abs(r.act - r.rank)) : ""}" title="Unrounded prediction: ${f1(r.raw)}">${r.rank}</td><td class="miss">${r.fin ? signed(r.act - r.rank) : "-"}</td><td class="exp hind ${r.fin ? "m" + Math.min(3, Math.abs(r.hind - r.act)) : ""}">${r.fin ? r.hind : '<span class="tag" style="margin-left:0;font-size:13px;padding:1px 6px">DNF</span>'}</td></tr>`).join("")}
+    </tbody></table></div>
+  ${foot()}`;
+}
+function wireRace() {
+  const n = season().length;
+  $("raceSel").onchange = (e) => { S.race = +e.target.value; render(); };
+  $("prev").onclick = () => { S.race = Math.max(0, S.race - 1); render(); };
+  $("next").onclick = () => { S.race = Math.min(n - 1, S.race + 1); render(); };
+}
+
+/* ---------- PAGE 2: season performance ---------- */
+function perRaceBars() {
+  const s = season(), f = mk(780, 230, [34, 10, 8, 30]), ymax = Math.ceil(Math.max(...s.map(r => Math.max(r.m.mae, r.m.gmae)))), y = Y(f, 0, ymax), pw = f.iw / s.length, bw = Math.max(3, (pw - 8) / 2);
+  let g = gridY(f, y, Array.from({ length: ymax + 1 }, (_, i) => i));
+  s.forEach((r, i) => { const x0 = f.l + i * pw;
+    g += `<g class="rc" data-i="${i}" tabindex="0" role="button" aria-label="Round ${r.meta.round} ${r.meta.name}: model ${f2(r.m.mae)}, grid ${f2(r.m.gmae)}" style="cursor:pointer">
+      <rect x="${x0}" y="${f.t}" width="${pw}" height="${f.ih}" fill="transparent"/>
+      <rect x="${x0 + 4}" y="${y(r.m.gmae)}" width="${bw}" height="${y(0) - y(r.m.gmae)}" fill="var(--grey)"/>
+      <rect x="${x0 + 4 + bw}" y="${y(r.m.mae)}" width="${bw}" height="${y(0) - y(r.m.mae)}" fill="var(--red)"/>
+      <text class="ax" x="${x0 + pw / 2}" y="${f.h - 12}" text-anchor="middle">${r.meta.round}</text></g>`; });
+  g += `<text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 0}" text-anchor="middle">Round</text>`;
+  return svg(f, g, "Average error in each race, model versus starting grid");
+}
+function pagePerformance() {
+  const t = totals(), s = season();
+  const better = t.mae < t.gmae;
+  return `
+  <div><h1 class="page">Season <span>performance</span></h1><p class="lead">How far off the model was across the ${S.year} season, and how that compares with simply guessing that everyone finishes where they start.</p></div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Average miss</div><div class="v">${f2(t.mae)}</div><div class="s">positions per finisher, grid guess ${f2(t.gmae)}</div></div>
+    <div class="tile"><div class="k">Order agreement</div><div class="v">${f2(t.rho)}</div><div class="s">avg rank correlation, 1 is perfect</div></div>
+    <div class="tile"><div class="k">Podium drivers picked</div><div class="v">${f1(t.hits / t.races)} of 3</div><div class="s">average per race</div></div>
+    <div class="tile"><div class="k">Within 2 places</div><div class="v">${Math.round(t.w2 / t.n * 100)}%</div><div class="s">of finishers, grid guess ${Math.round(t.g2 / t.n * 100)}%</div></div>
+    <div class="tile"><div class="k">Races beating the grid</div><div class="v">${t.beat} of ${t.races}</div><div class="s">${better ? "model ahead over the season" : "grid ahead over the season"}</div></div>
+  </div>
+  <div class="panel"><h2>Error in every race</h2>
+    <div class="legend"><span><i style="background:var(--red)"></i>Our model</span><span><i style="background:var(--grey)"></i>Guess: finish where you start</span></div>
+    <p class="cap">Average positions off, over the drivers who finished the race. Shorter is better. Select a race to open it.</p>${perRaceBars()}</div>
+  <div class="panel"><h2>Race by race</h2><table><thead><tr><th>Round</th><th>Race</th><th class="n">Model miss</th><th class="n">Grid miss</th><th class="n hide-s">Podium picked</th><th class="n hide-s">Order agreement</th></tr></thead><tbody>
+    ${s.map((r, i) => `<tr class="clk" data-i="${i}"><td>${r.meta.round}</td><td>${r.meta.name}</td><td class="n" style="font-weight:700;color:${r.m.mae < r.m.gmae ? "var(--good)" : "var(--ink)"}">${f2(r.m.mae)}</td><td class="n">${f2(r.m.gmae)}</td><td class="n hide-s">${r.m.hits} of 3</td><td class="n hide-s">${f2(r.m.rho)}</td></tr>`).join("")}
+    </tbody></table><p class="cap" style="margin-top:10px">Green means the model's average miss was smaller than the grid guess in that race.</p></div>
+  ${foot()}`;
+}
+function wirePerformance() {
+  document.querySelectorAll(".rc").forEach(el => { const i = +el.dataset.i; el.onclick = () => go("race", i); el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go("race", i); } }; });
+  document.querySelectorAll("tr.clk").forEach(el => el.onclick = () => go("race", +el.dataset.i));
+}
+
+/* ---------- PAGE 3: charts ---------- */
+function chartScatter(rows) {
+  const f = mk(520, 330, [40, 12, 12, 40]), x = X(f, 0, 21), y = Y(f, 0, 21), tk = [1, 5, 10, 15, 20];
+  let g = gridY(f, y, tk) + tk.map(v => `<text class="ax" x="${x(v)}" y="${f.h - 24}" text-anchor="middle">${v}</text>`).join("");
+  g += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(21)}" y2="${y(21)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  g += rows.map((r, i) => { const jx = ((i * 37) % 100) / 100 - .5; return `<circle cx="${x(r.act + jx * .6)}" cy="${y(Math.min(20.5, r.pred))}" r="3.2" fill="${r.fin ? "#FFFFFF" : "var(--red)"}" fill-opacity="${r.fin ? .45 : .9}"/>`; }).join("");
+  g += `<text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 4}" text-anchor="middle">Actual finishing position</text><text class="axl" transform="translate(11 ${f.t + f.ih / 2}) rotate(-90)" text-anchor="middle">Predicted position</text>`;
+  return svg(f, g, "Predicted versus actual finishing position");
+}
+function bucketStats(rows) {
+  const B = [["Start 1-3", (r) => r.grid <= 3], ["Start 4-10", (r) => r.grid >= 4 && r.grid <= 10], ["Start 11-20", (r) => r.grid >= 11]];
+  return B.map(([l, fn]) => { const a = rows.filter(fn); return { l, n: a.length, mae: mean(a.map(r => Math.abs(r.pred - r.act))), g: mean(a.map(r => Math.abs(r.grid - r.act))) }; });
+}
+function chartBuckets(rows) {
+  const b = bucketStats(rows), f = mk(520, 300, [40, 16, 12, 40]), ymax = Math.ceil(Math.max(...b.map(x => Math.max(x.mae, x.g)))), y = Y(f, 0, ymax), gw = f.iw / b.length, bw = 52;
+  let g = gridY(f, y, Array.from({ length: ymax + 1 }, (_, i) => i));
+  b.forEach((d, i) => { const cx = f.l + gw * (i + .5);
+    g += `<rect x="${cx - bw - 3}" y="${y(d.g)}" width="${bw}" height="${y(0) - y(d.g)}" fill="var(--grey)"/><text class="vl" x="${cx - bw / 2 - 3}" y="${y(d.g) - 5}" text-anchor="middle">${f2(d.g)}</text>
+      <rect x="${cx + 3}" y="${y(d.mae)}" width="${bw}" height="${y(0) - y(d.mae)}" fill="var(--red)"/><text class="vl" x="${cx + bw / 2 + 3}" y="${y(d.mae) - 5}" text-anchor="middle">${f2(d.mae)}</text>
+      <text class="axl" x="${cx}" y="${f.h - 20}" text-anchor="middle">${d.l}</text><text class="ax" x="${cx}" y="${f.h - 7}" text-anchor="middle">${d.n} driver-races</text>`; });
+  return svg(f, g, "Average error by starting position, model versus grid");
+}
+function chartHist(rows) {
+  const lo = -14, hi = 14, w = 2, nb = (hi - lo) / w, c = new Array(nb).fill(0);
+  rows.forEach(r => { const d = Math.max(lo, Math.min(hi - 0.001, r.act - r.pred)); c[Math.floor((d - lo) / w)]++; });
+  const f = mk(520, 300, [40, 14, 12, 40]), ymax = Math.ceil(Math.max(...c) / 20) * 20, y = Y(f, 0, ymax), x = X(f, lo, hi), bw = f.iw / nb;
+  let g = gridY(f, y, [0, ymax / 4, ymax / 2, ymax * 3 / 4, ymax].map(v => Math.round(v)));
+  g += c.map((n, i) => `<rect x="${f.l + i * bw + 1}" y="${y(n)}" width="${bw - 2}" height="${y(0) - y(n)}" fill="${lo + (i + .5) * w > -1 && lo + (i + .5) * w < 1 ? "var(--red)" : "#8B1A16"}"/>`).join("");
+  g += [-12, -8, -4, 0, 4, 8, 12].map(v => `<text class="ax" x="${x(v)}" y="${f.h - 24}" text-anchor="middle">${v > 0 ? "+" + v : v}</text>`).join("");
+  g += `<line x1="${x(0)}" x2="${x(0)}" y1="${f.t}" y2="${f.t + f.ih}" stroke="#fff" stroke-dasharray="3 3"/><text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 4}" text-anchor="middle">Actual finish minus predicted (right = finished worse than predicted)</text>`;
+  return svg(f, g, "Distribution of prediction errors");
+}
+function calib(rows) {
+  const E = [0, .05, .15, .3, .5, 1.0001], out = [];
+  for (let i = 0; i < E.length - 1; i++) { const a = rows.filter(r => r.p3 >= E[i] && r.p3 < E[i + 1]); if (a.length) out.push({ p: mean(a.map(r => r.p3)), o: mean(a.map(r => r.act <= 3 ? 1 : 0)), n: a.length }); }
+  return out;
+}
+function chartCalib(rows) {
+  const c = calib(rows), f = mk(520, 330, [44, 12, 14, 42]), x = X(f, 0, 1), y = Y(f, 0, 1), tk = [0, .2, .4, .6, .8, 1];
+  let g = gridY(f, y, tk, (v) => Math.round(v * 100) + "%") + tk.map(v => `<text class="ax" x="${x(v)}" y="${f.h - 26}" text-anchor="middle">${Math.round(v * 100)}%</text>`).join("");
+  g += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(1)}" y2="${y(1)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  g += `<polyline fill="none" stroke="var(--red)" stroke-width="2.5" points="${c.map(d => `${x(d.p)},${y(d.o)}`).join(" ")}"/>` + c.map(d => `<circle cx="${x(d.p)}" cy="${y(d.o)}" r="${4 + Math.min(6, d.n / 60)}" fill="var(--red)"/><text class="ax" x="${x(d.p) + 9}" y="${y(d.o) + 14}">n=${d.n}</text>`).join("");
+  g += `<text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 4}" text-anchor="middle">Predicted podium chance</text><text class="axl" transform="translate(11 ${f.t + f.ih / 2}) rotate(-90)" text-anchor="middle">Share who finished on the podium</text>`;
+  return svg(f, g, "Podium probability calibration");
+}
+function pageCharts() {
+  const all = allRows(), rows = all.filter(r => r.fin), b = bucketStats(rows), within2 = mean(rows.map(r => Math.abs(r.act - r.pred) <= 2 ? 1 : 0));
+  const front = b[0], back = b[2];
+  return `
+  <div><h1 class="page">The <span>charts</span></h1><p class="lead">Four views of the ${S.year} predictions. Each one has a line on what it shows.</p></div>
+  <div class="cols2">
+    <div class="panel"><h2>Predicted vs actual</h2><p class="cap">Each dot is one driver in one race. On the dashed line the prediction was exact. Retirements are not shown.</p>${chartScatter(rows)}</div>
+    <div class="panel"><h2>Error by starting position</h2><p class="cap">Front-row starters: model ${f2(front.mae)} vs grid ${f2(front.g)}. Back of the grid: model ${f2(back.mae)} vs grid ${f2(back.g)}.</p>
+      <div class="legend"><span><i style="background:var(--red)"></i>Our model</span><span><i style="background:var(--grey)"></i>Finish where you start</span></div>${chartBuckets(rows)}</div>
+    <div class="panel"><h2>Size of the misses</h2><p class="cap">${Math.round(within2 * 100)}% of predictions for finishers landed within two places of the real finish.</p>${chartHist(rows)}</div>
+    <div class="panel"><h2>Podium chances</h2><p class="cap">When the model said a driver had a given podium chance, how often did that driver finish top three? Close to the dashed line is good.</p>${chartCalib(all)}</div>
+  </div>
+  ${foot()}`;
+}
+
+/* ---------- PAGE 4: drivers and teams ---------- */
+function entities() {
+  const rows = allRows();
+  if (S.mode === "driver") {
+    const by = {}; rows.forEach(r => (by[r.code] = by[r.code] || []).push(r));
+    return Object.entries(by).map(([k, a]) => { const tm = {}; a.forEach(r => tm[r.team] = (tm[r.team] || 0) + 1); const team = Object.entries(tm).sort((x, y) => y[1] - x[1])[0][0];
+      return { key: k, label: `${k}  ${a[0].name}`, team, rows: a.map(r => ({ round: r.round, grid: r.grid, pred: r.pred, act: r.act, fin: r.fin })), avg: mean(a.map(r => r.act)) }; }).sort((a, b) => a.avg - b.avg);
+  }
+  const by = {}; rows.forEach(r => ((by[r.team] = by[r.team] || {})[r.round] = by[r.team][r.round] || []).push(r));
+  return Object.entries(by).map(([k, rd]) => { const rr = Object.entries(rd).map(([round, a]) => { const f = a.filter(r => r.fin), u = f.length ? f : a; return { round: +round, grid: mean(a.map(r => r.grid)), pred: mean(u.map(r => r.pred)), act: mean(u.map(r => r.act)), fin: f.length > 0 }; }).sort((a, b) => a.round - b.round);
+    return { key: k, label: tc(k).name, team: k, rows: rr, avg: mean(rr.map(r => r.act)) }; }).sort((a, b) => a.avg - b.avg);
+}
+function chartLine(e, nRounds) {
+  const f = mk(800, 320, [40, 14, 14, 40]), x = X(f, 1, nRounds), y = (v) => f.t + (v - 1) / 19 * f.ih, tk = [1, 5, 10, 15, 20];
+  let g = tk.map(v => `<line x1="${f.l}" x2="${f.w - f.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text class="ax" x="${f.l - 7}" y="${y(v) + 3.5}" text-anchor="end">P${v}</text>`).join("");
+  g += Array.from({ length: nRounds }, (_, i) => i + 1).filter(v => nRounds <= 12 || v % 2 === 1 || v === nRounds).map(v => `<text class="ax" x="${x(v)}" y="${f.h - 24}" text-anchor="middle">${v}</text>`).join("");
+  const line = (key, col, wd, dash) => { let d = "", prev = null; e.rows.forEach(r => { const cmd = prev !== null && r.round === prev + 1 ? "L" : "M"; d += `${cmd}${x(r.round)},${y(Math.min(20, r[key]))} `; prev = r.round; });
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${wd}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round"/>` + e.rows.map(r => `<circle cx="${x(r.round)}" cy="${y(Math.min(20, r[key]))}" r="${key === "act" ? 3.6 : 2.6}" fill="${col}"/>`).join(""); };
+  g += line("grid", "var(--grey)", 2, "5 4") + line("pred", "var(--red)", 2.5, "") + line("act", "#FFFFFF", 3, "");
+  g += `<text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 4}" text-anchor="middle">Round</text>`;
+  return svg(f, g, "Starting, expected and actual finishing position by round");
+}
+function chartGain(e, nRounds) {
+  const f = mk(800, 240, [40, 14, 14, 36]), x = X(f, 0.5, nRounds + .5), mx = Math.max(4, Math.ceil(Math.max(...e.rows.map(r => Math.abs(r.grid - r.act))) / 4) * 4), y = Y(f, -mx, mx), bw = Math.max(5, f.iw / nRounds - 8);
+  let g = gridY(f, y, [-mx, -mx / 2, 0, mx / 2, mx].map(v => Math.round(v)), (v) => v > 0 ? "+" + v : v);
+  g += e.rows.map(r => { const d = r.grid - r.act; return `<rect x="${x(r.round) - bw / 2}" y="${d >= 0 ? y(d) : y(0)}" width="${bw}" height="${Math.abs(y(d) - y(0))}" fill="${d >= 0 ? "var(--good)" : "var(--red)"}"/>`; }).join("");
+  g += Array.from({ length: nRounds }, (_, i) => i + 1).filter(v => nRounds <= 12 || v % 2 === 1 || v === nRounds).map(v => `<text class="ax" x="${x(v)}" y="${f.h - 20}" text-anchor="middle">${v}</text>`).join("");
+  g += `<text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 4}" text-anchor="middle">Round</text>`;
+  return svg(f, g, "Places gained or lost versus starting position");
+}
+function pageDrivers() {
+  const ents = entities(); if (!S.sel || !ents.some(e => e.key === S.sel)) S.sel = ents[0].key;
+  const e = ents.find(x => x.key === S.sel), nR = season().length, R = e.rows;
+  const avgStart = mean(R.map(r => r.grid)), avgFin = mean(R.map(r => r.act)), avgExp = mean(R.map(r => r.pred)), miss = mean(R.filter(r => r.fin).map(r => Math.abs(r.pred - r.act))), gain = avgStart - avgFin;
+  return `
+  <div><h1 class="page">Drivers <span>&amp; teams</span></h1><p class="lead">Follow one driver or one team through the ${S.year} season: where they started, where we expected them to finish, and where they really finished.</p></div>
+  <div class="bar"><div class="seg" role="group" aria-label="View"><button data-m="driver" aria-pressed="${S.mode === "driver"}">Drivers</button><button data-m="team" aria-pressed="${S.mode === "team"}">Teams</button></div>
+    <select id="entSel" class="grow" aria-label="${S.mode === "driver" ? "Driver" : "Team"}">${ents.map(x => `<option value="${x.key}" ${x.key === S.sel ? "selected" : ""}>${x.label}</option>`).join("")}</select></div>
+  <div class="tiles" style="--c:${tc(e.team).color}">
+    <div class="tile" style="border-left-color:${tc(e.team).color}"><div class="k">${S.mode === "driver" ? "Races" : "Races (avg of both cars)"}</div><div class="v">${R.length}</div><div class="s">${tc(e.team).name}</div></div>
+    <div class="tile"><div class="k">Average start</div><div class="v">${f1(avgStart)}</div><div class="s">grid position</div></div>
+    <div class="tile"><div class="k">Average finish</div><div class="v">${f1(avgFin)}</div><div class="s">${Math.abs(gain) < 0.05 ? "same as start" : (gain > 0 ? "+" : "") + f1(gain) + " places vs start"}</div></div>
+    <div class="tile"><div class="k">Expected finish</div><div class="v">${f1(avgExp)}</div><div class="s">our model's average</div></div>
+    <div class="tile"><div class="k">Average miss</div><div class="v">${f1(miss)}</div><div class="s">positions off per finished race</div></div>
+  </div>
+  <div class="panel"><h2>Season line</h2><div class="legend"><span><i class="ln" style="background:var(--grey)"></i>Start</span><span><i class="ln" style="background:var(--red)"></i>Expected finish</span><span><i class="ln" style="background:#fff"></i>Actual finish</span></div>
+    <p class="cap">Higher on the chart is better. Gaps mean the ${S.mode === "driver" ? "driver" : "team"} did not take part in that round.</p>${chartLine(e, nR)}</div>
+  <div class="panel"><h2>Places gained from the start</h2><p class="cap">Green bars: finished ahead of the starting slot. Red bars: finished behind it.</p>${chartGain(e, nR)}</div>
+  ${foot()}`;
+}
+function wireDrivers() {
+  $("entSel").onchange = (e) => { S.sel = e.target.value; render(); };
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; S.sel = null; render(); });
+}
+
+
+/* ---------- PAGE 5: models (2025 only) ---------- */
+const MC = () => DATA.compare;
+const clampPlace = (v) => Math.max(1, Math.min(20, Math.round(v)));
+function mAbs(rows, i) { const fr = rows.filter(r => r[5] === 1); return fr.length ? mean(fr.map(r => Math.abs(r[7][i] - r[4]))) : NaN; }
+function mWithin(rows, i, k) { return rows.filter(r => r[5] === 1 && Math.abs(Math.round(r[7][i]) - r[4]) <= k).length; }
+function cellClass(d) { return d === 0 ? "m0" : d === 1 ? "m1" : d === 2 ? "m2" : "m3"; }
+function chartModelBars(vals, labels, ours, base) {
+  const rh = 30, f = mk(820, 20 + vals.length * rh, [190, 6, 60, 6]), hi = Math.ceil(Math.max(...vals) * 2) / 2, x = X(f, 0, hi);
+  let g = "";
+  vals.forEach((v, i) => { const y0 = f.t + i * rh, col = i === ours ? "var(--red)" : i === base ? "#FFFFFF" : "#5B6BD6";
+    g += `<text class="${i === ours ? "vl" : "axl"}" x="${f.l - 10}" y="${y0 + 17}" text-anchor="end">${labels[i]}</text><rect x="${f.l}" y="${y0 + 4}" width="${x(v) - f.l}" height="18" fill="${col}"/><text class="vl" x="${x(v) + 6}" y="${y0 + 18}">${f2(v)}</text>`; });
+  g += `<line x1="${x(vals[base])}" x2="${x(vals[base])}" y1="${f.t - 2}" y2="${f.h - f.b}" stroke="#fff" stroke-dasharray="4 4"/>`;
+  return svg(f, g, "Average miss in 2025 for every model");
+}
+function chartModelLines(series, names, cols, rounds) {
+  const f = mk(820, 280, [40, 12, 14, 36]), ymax = Math.ceil(Math.max(...series.flat().filter(v => !isNaN(v)))), x = X(f, 1, rounds.length), y = Y(f, 0, ymax);
+  let g = gridY(f, y, Array.from({ length: ymax + 1 }, (_, i) => i)) + rounds.map((r, i) => (i % 2 === 0 || rounds.length < 13) ? `<text class="ax" x="${x(i + 1)}" y="${f.h - 20}" text-anchor="middle">${r}</text>` : "").join("");
+  series.forEach((s_, k) => { g += `<polyline fill="none" stroke="${cols[k]}" stroke-width="${k === 2 ? 3 : 2}" stroke-linejoin="round" points="${s_.map((v, i) => `${x(i + 1)},${y(v)}`).join(" ")}"/>` + s_.map((v, i) => `<circle cx="${x(i + 1)}" cy="${y(v)}" r="${k === 2 ? 3.2 : 2.2}" fill="${cols[k]}"/>`).join(""); });
+  g += `<text class="axl" x="${f.l + f.iw / 2}" y="${f.h - 4}" text-anchor="middle">Round</text>`;
+  return svg(f, g, "Average miss per race in 2025");
+}
+function chartModelBuckets(B, names, cols) {
+  const f = mk(820, 290, [40, 16, 12, 44]), ymax = Math.ceil(Math.max(...B.flatMap(b => b.v))), y = Y(f, 0, ymax), gw = f.iw / B.length, bw = 46;
+  let g = gridY(f, y, Array.from({ length: ymax + 1 }, (_, i) => i));
+  B.forEach((b, i) => { const cx = f.l + gw * (i + .5);
+    b.v.forEach((v, k) => { const x0 = cx - 1.5 * bw - 4 + k * (bw + 4); g += `<rect x="${x0}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" fill="${cols[k]}"/><text class="vl" x="${x0 + bw / 2}" y="${y(v) - 5}" text-anchor="middle">${f2(v)}</text>`; });
+    g += `<text class="axl" x="${cx}" y="${f.h - 22}" text-anchor="middle">${b.l}</text><text class="ax" x="${cx}" y="${f.h - 8}" text-anchor="middle">${b.n} driver-races</text>`; });
+  return svg(f, g, "Average miss by starting position");
+}
+function pageModels() {
+  const C = MC();
+  if (!C) return `<div><h1 class="page">The <span>models</span></h1><p class="lead">Model predictions were not found. Run step 11 and step 12.</p></div>`;
+  const L = C.labels, K = L.length, ours = K - 1, cb = C.course_best, races = C.races, rc = Math.min(S.mrace || 0, races.length - 1), R = races[rc];
+  const rows = [...R.rows].sort((a, b) => a[3] - b[3] || a[0].localeCompare(b[0]));
+  const raceAbs = L.map((_, i) => mAbs(R.rows, i)), w2 = L.map((_, i) => mWithin(R.rows, i, 2)), nfin = R.rows.filter(r => r[5] === 1).length;
+  const bestIdx = (arr, lowBest) => arr.reduce((b, v, i) => (lowBest ? v < arr[b] : v > arr[b]) ? i : b, 0);
+  const all = races.flatMap(r => r.rows), seasonAbs = L.map((_, i) => mAbs(all, i));
+  const perRace = [0, cb, ours].map(i => races.map(r => mAbs(r.rows, i)));
+  const bucket = (fn) => all.filter(r => r[5] === 1 && fn(r[3]));
+  const bk = [["Start 1-3", g => g <= 3], ["Start 4-10", g => g >= 4 && g <= 10], ["Start 11-20", g => g >= 11]].map(([l, fn]) => { const a = bucket(fn);
+    return { l, n: a.length, v: [0, cb, ours].map(i => mean(a.map(r => Math.abs(r[7][i] - r[4])))) }; });
+  const cols = ["#7C7C8C", "#5B6BD6", "var(--red)"];
+  return `
+  <div><h1 class="page">The <span>models</span></h1><p class="lead">Seven ways to predict the same 2025 races, each trained only on earlier seasons. Pick a race to see what every model said for every driver. Greener means closer to the real finish.</p></div>
+  <div class="bar">
+    <button class="ibtn" id="mprev" aria-label="Previous race">&#8592;</button>
+    <select id="mraceSel" class="grow" aria-label="Race">${races.map((r, i) => `<option value="${i}" ${i === rc ? "selected" : ""}>Round ${r.round} &nbsp;${r.name}</option>`).join("")}</select>
+    <button class="ibtn" id="mnext" aria-label="Next race">&#8594;</button>
+  </div>
+  <div class="panel"><h2>What each model predicted</h2>
+    <div class="key"><span><b style="color:var(--good)">0</b>exactly right</span><span><b style="color:#8FE3B0">1</b>one place off</span><span><b style="color:#CFE8A6">2</b>two places off</span><span>Plain white is three or more off. Retired drivers are marked DNF and not scored. Numbers are predicted finishing places, rounded.</span></div>
+    <div style="overflow-x:auto"><table class="mt"><thead><tr><th>Grid</th><th>Driver</th><th>Actual</th>${L.map((l, i) => `<th class="n${i === ours ? " ours" : ""}">${l}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(r => `<tr><td class="gridc">${r[3]}${r[6] ? '<span class="tag">PL</span>' : ""}</td><td><div class="drv"><span class="stripe" style="background:${tc(r[2]).color}"></span><span class="code">${r[0]}</span></div></td>
+      <td class="fin">${r[5] === 1 ? r[4] : '<span class="tag" style="margin-left:0;font-size:13px;padding:1px 6px">DNF</span>'}</td>
+      ${r[7].map((p, i) => { const pl = clampPlace(p); return `<td class="exp n ${r[5] === 1 ? cellClass(Math.abs(pl - r[4])) : "mdnf"}${i === ours ? " ours" : ""}">${pl}</td>`; }).join("")}</tr>`).join("")}
+    </tbody><tfoot>
+      <tr><td colspan="3" class="sumh">Average miss, this race</td>${raceAbs.map((v, i) => `<td class="n sumv${i === bestIdx(raceAbs, true) ? " best" : ""}${i === ours ? " ours" : ""}">${f2(v)}</td>`).join("")}</tr>
+      <tr><td colspan="3" class="sumh">Within 2 places (of ${nfin})</td>${w2.map((v, i) => `<td class="n sumv${i === bestIdx(w2, false) ? " best" : ""}${i === ours ? " ours" : ""}">${v}</td>`).join("")}</tr>
+      <tr><td colspan="3" class="sumh">Average miss, whole 2025 season</td>${seasonAbs.map((v, i) => `<td class="n sumv${i === bestIdx(seasonAbs, true) ? " best" : ""}${i === ours ? " ours" : ""}">${f2(v)}</td>`).join("")}</tr>
+    </tfoot></table></div></div>
+  <div class="tiles">
+    <div class="tile"><div class="k">Start-order guess</div><div class="v">${f2(seasonAbs[0])}</div><div class="s">2025 average miss</div></div>
+    <div class="tile"><div class="k">Best course model</div><div class="v">${f2(seasonAbs[cb])}</div><div class="s">${L[cb]}, picked on validation</div></div>
+    <div class="tile"><div class="k">Our model</div><div class="v">${f2(seasonAbs[ours])}</div><div class="s">average miss, 2025</div></div>
+    <div class="tile"><div class="k">Our gain over start order</div><div class="v">${f2(seasonAbs[0] - seasonAbs[ours])}</div><div class="s">places per finisher</div></div>
+  </div>
+  <div class="panel"><h2>Average miss over the 2025 season</h2><p class="cap">Shorter is better. The dashed line is the start-order guess. Blue bars are models from the course, built from driver, team, circuit and starting slot only.</p>${chartModelBars(seasonAbs, L, ours, 0)}</div>
+  <div class="panel"><h2>Average miss in every race</h2><div class="legend"><span><i style="background:#7C7C8C"></i>Start order</span><span><i style="background:#5B6BD6"></i>${L[cb]}</span><span><i style="background:var(--red)"></i>Our model</span></div>
+    <p class="cap">Lower is better. Our model beat the start-order guess in ${perRace[2].filter((v, i) => v < perRace[0][i]).length} of ${races.length} rounds.</p>${chartModelLines(perRace, L, cols, races.map(r => r.round))}</div>
+  <div class="panel"><h2>Where the gain comes from</h2><div class="legend"><span><i style="background:#7C7C8C"></i>Start order</span><span><i style="background:#5B6BD6"></i>${L[cb]}</span><span><i style="background:var(--red)"></i>Our model</span></div>
+    <p class="cap">Average miss by where the driver started. The gain is at the back of the grid, where a slow start does not mean a slow car.</p>${chartModelBuckets(bk, L, cols.slice(0, 3))}</div>
+  <p class="note">All numbers on this page are for the 2025 season. The course models only know who the driver, team and circuit are and where they start. Our model also knows recent form, qualifying and practice pace. Nothing here was chosen by looking at 2025.</p>`;
+}
+function wireModels() {
+  const n = MC() ? MC().races.length : 0;
+  if (!n) return;
+  $("mraceSel").onchange = (e) => { S.mrace = +e.target.value; render(); };
+  $("mprev").onclick = () => { S.mrace = Math.max(0, (S.mrace || 0) - 1); render(); };
+  $("mnext").onclick = () => { S.mrace = Math.min(n - 1, (S.mrace || 0) + 1); render(); };
+}
+
+/* ---------- router ---------- */
+function render() {
+  renderChrome();
+  const v = $("view"), pg = { race: [pageRace, wireRace], performance: [pagePerformance, wirePerformance], charts: [pageCharts, () => {}], drivers: [pageDrivers, wireDrivers], models: [pageModels, wireModels] }[S.page];
+  v.innerHTML = pg[0](); pg[1]();
+}
+window.addEventListener("hashchange", () => { const h = location.hash.replace("#", ""); if (PAGES.some(p => p[0] === h) && h !== S.page) { S.page = h; render(); } });
+(function init() { const h = location.hash.replace("#", ""); if (PAGES.some(p => p[0] === h)) S.page = h; render(); })();
+</script>
+</body>
+</html>

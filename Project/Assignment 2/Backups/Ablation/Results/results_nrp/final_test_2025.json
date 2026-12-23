@@ -1,0 +1,48 @@
+{
+ "grid": {
+  "mae": 2.893867924528302,
+  "exact": 3.4583333333333335
+ },
+ "mae": {
+  "winner_id": "2dee37af17f7",
+  "winner_cfg": {
+   "fam": "lgbm",
+   "params": {
+    "obj": "l1",
+    "n": 200,
+    "leaves": 4,
+    "lr": 0.05
+   },
+   "groups": "ABDEFGHKLNOPQRTUWXYZ",
+   "drop": [],
+   "add": [],
+   "target": "pos",
+   "seeds": 3,
+   "colfrac": 0.1,
+   "colseed": 1
+  },
+  "inner_score": 2.2296872120879283,
+  "test_2025": 2.257173273890419,
+  "baseline_test_2025": 2.2460608419097605
+ },
+ "exact": {
+  "winner_id": "64fdf881a217",
+  "winner_cfg": {
+   "fam": "huber",
+   "params": {
+    "eps": 1.35,
+    "alpha": 1.0
+   },
+   "groups": "ABCDEFGHIKLMNOPQRSTUWXZ",
+   "drop": [],
+   "add": [],
+   "target": "pos",
+   "seeds": 3,
+   "colfrac": 0.35,
+   "colseed": 972
+  },
+  "inner_score": 3.0249197190838055,
+  "test_2025": 3.25,
+  "baseline_test_2025": 3.2083333333333335
+ }
+}

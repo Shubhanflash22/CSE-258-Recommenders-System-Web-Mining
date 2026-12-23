@@ -23,6 +23,9 @@ df["dnf"] = ~df.finished
 df["podium"] = df.position_order <= 3
 df["top10"] = df.position_order <= 10
 
+full = df.copy()                       # 2000-2025, used for the era comparison only
+df = df[df.season >= MODEL_START].reset_index(drop=True)      # everything below describes the model era 2014-2025
+
 def save_fig(name):
     plt.tight_layout(); plt.savefig(FIG_DIR / name, dpi=160); plt.close()
     print("saved figure", name)
@@ -32,6 +35,17 @@ def save_table(t, name):
 
 def rho(a, b):
     return a.rank().corr(b.rank())
+
+# ---------- 0. why the model era starts in 2014 ----------
+era = full.groupby("season").agg(dnf_rate=("dnf", "mean"), grid_mae=("grid", lambda g: 0.0))
+era["grid_mae"] = full.assign(e=(full.grid - full.position_order).abs()).groupby("season").e.mean()
+save_table(era.round(3), "eda_eras_dnf_and_grid_mae.csv")
+fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+for ax, c, t in ((axes[0], "dnf_rate", "DNF rate"), (axes[1], "grid_mae", "MAE of 'finish = grid'")):
+    ax.plot(era.index, era[c], marker="o", color="tab:gray"); ax.axvline(MODEL_START - 0.5, color="tab:red", ls="--")
+    ax.set_title(t + " by season"); ax.set_xlabel("Season")
+axes[0].text(MODEL_START - 0.3, axes[0].get_ylim()[1] * 0.9, "model era\n(2014+)", color="tab:red", va="top")
+save_fig("eda_eras.png")
 
 # ---------- 1. overview ----------
 overview = df.groupby("season").agg(
@@ -66,7 +80,7 @@ fig, ax = plt.subplots(figsize=(7, 5))
 hb = ax.hexbin(df.grid, df.position_order, gridsize=20, cmap="viridis", mincnt=1)
 ax.plot([1, 20], [1, 20], "r--", lw=1, label="finish = grid")
 ax.set_xlabel("Grid position"); ax.set_ylabel("Finishing position")
-ax.set_title("Grid position vs finishing position (2022-2025)"); ax.legend()
+ax.set_title("Grid position vs finishing position (2014-2025)"); ax.legend()
 fig.colorbar(hb, label="driver-races"); save_fig("eda_grid_vs_finish.png")
 
 base = df.groupby("season").apply(lambda d: pd.Series({
@@ -107,7 +121,7 @@ ax.set_title("Same car, different results: teammate finish gaps"); save_fig("eda
 def season_rank_stability(key):
     m = df.groupby([key, "season"]).position_order.mean().unstack()
     out = {}
-    for s in ALL_SEASONS[:-1]:
+    for s in MODEL_SEASONS[:-1]:
         both = m[[s, s + 1]].dropna()
         out[f"{s}->{s+1}"] = round(rho(both[s], both[s + 1]), 3) if len(both) > 3 else np.nan
     return out
@@ -129,9 +143,9 @@ save_table(win, "eda_team_form_window_vs_next_race.csv"); print(win, "\n")
 dt = df.groupby("driver_id").team_key.nunique()
 movers = dt[dt > 1]
 save_table(movers.to_frame("n_teams"), "eda_drivers_who_changed_team.csv")
-rookies = df.groupby("driver_id").season.min().value_counts().sort_index()
+rookies = full.groupby("driver_id").season.min().value_counts().sort_index()
 print(f"drivers: {df.driver_id.nunique()}, changed team: {len(movers)}")
-print("first season in data (counts, 2022 = already on grid):", rookies.to_dict(), "\n")
+print("first season in data (counts; 2000 = already on grid when the data starts):", rookies.to_dict(), "\n")
 
 # ---------- 8. missing data ----------
 miss = df[["quali_pos", "laps", "reason_retired"]].isna().sum().to_frame("missing")

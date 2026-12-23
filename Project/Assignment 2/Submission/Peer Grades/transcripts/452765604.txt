@@ -1,0 +1,250 @@
+[00:00] Okay, approved. Okay. Hi, everyone. I'm Chenyu Yi. Our project is called The Warning Was in the Reviews. In the next 20 minutes, I will show you how a tool from factory quality control can catch product problems hiding in Amazon reviews and even warn about them before they happen.
+[00:21] So let's start with a real story. In September 2020, CNN went through Amazon's review of its
+[00:26] own Amazon basic electronics, and they found more than 1,500 reviews on more than 70 products,
+[00:33] saying the item melted, smoked, exploded, or caught on fire.
+[00:38] Those warnings had been piling up since 2016, and when the story came out, about a third of
+[00:43] those products were still for sale. And this isn't the only one. In July 2024, the United States
+[00:51] safety regulators ruled that Amazon is legally responsible for recalling more than 400,000
+[00:58] hazardous products sold through its warehouses. This is a quality problem at platform scale.
+[01:08] Here is the part that should bother all of us.
+[01:11] One study trained a tax classifier to spot hazard reports
+[01:14] then ran it on Amazon reviews of products that were later recalled.
+[01:18] For 45% of those products, it found their review reporting the hazard before the recall happened.
+[01:24] So the warning was in the data.
+[01:26] However, nobody was really watching it.
+[01:31] Now, compare it with the factory.
+[01:33] In a factory, every production line is watched.
+[01:35] You pull a sample, say 25 parts every hour,
+[01:38] the plot and plotted the fact rate on a control chart.
+[01:41] If it jumps above the limit, an alarm goes off,
+[01:44] and a line gets fixed in hours.
+[01:47] On Amazon today, complaints just piled up.
+[01:49] There's no chart and alarm.
+[01:52] And the problem shows up years later in a new story or a recall.
+[01:56] So we built the missing piece.
+[01:57] We treat each product's review like a production line,
+[02:00] cut them into windows of 25 reviews,
+[02:02] and watch them with a drip-adjusted control chart.
+[02:06] When something goes wrong, it raises an alarm and it forecasts the next one.
+[02:13] And here's a whole project on one side.
+[02:15] The problem, the fact waves hide inside millions of reviews,
+[02:19] and the whole market has gotten more negative over time,
+[02:22] so naive alarm drives both.
+[02:24] And our solution, a control chart that adjusts for that drift
+[02:28] has to begin simulations that keep the drift in.
+[02:30] In our models, a forecaster that predicts whether a product's next 25 reviews will go bad,
+[02:36] plus the classes rating prediction ladder.
+[02:40] And our results.
+[02:41] About half of the naive signals survives at real.
+[02:44] We forecast the next window with an ROC AUC of 0.91
+[02:49] and sellers get a median of 16 days of warning.
+[02:55] And this is just a basic reference structure for the graders.
+[03:01] And if you guys have any questions about which part we fell into,
+[03:05] you guys can always go back to this slide.
+[03:12] And we have two predictive tasks on one dataset.
+[03:16] The first one is Amazon Reviews 2023, the industrial and scientific category with about 5.2 million reviews.
+[03:24] Task one is the core task of this class, written prediction.
+[03:28] The input is the user, the product, the review text, and the product's task reviews.
+[03:32] The output is a star rating.
+[03:35] One to five, we measure mean squared error like in class, plus mean absolute error.
+[03:39] Task 2 turns the control chart into a prediction form.
+[03:43] We cut each product review into a window of 25.
+[03:46] At the end of the window W, we asked, will the next window or W plus 1 be an excursion?
+[03:51] That gave us 52,000 product windows from about 3,400 products.
+[03:57] Excursions are rare, only 6.2% of task windows, so accuracy would be missing.
+[04:02] Instead, we used ROC-AUC and PR-AUC, which handled rare outcomes.
+[04:11] So how do we know our results are valid?
+[04:13] Three ways.
+[04:14] First, we split by time.
+[04:16] Not at random.
+[04:17] However, the oldest 80% of reviews is training, the next 10% is validation, and the newest
+[04:22] 10% is test.
+[04:24] That's how a real system works.
+[04:26] Learn from the past, predict the future, and it's tough.
+[04:29] 83.5% of test reviews involve a user or product that the model had never seen.
+[04:35] Second, every feature pipeline has a leakage insert.
+[04:38] The code checks that each feature only uses information from Strictly before what it predicts.
+[04:44] Third, for the control charts, we never trust textbooks, false alarm rates.
+[04:49] We simulate what the chart would flag if nothing were wrong and compare against them.
+[04:58] And now the EDA.
+[05:00] First scale.
+[05:02] Our accounts agree with the published dataset statistics, 5.18 million reviews, 3.4 million
+[05:09] users and about 427,000 products.
+[05:13] Ratings are very skewed.
+[05:15] 67% are five stars.
+[05:16] We call one or two star review a defect shown here in red.
+[05:22] And that's 15.8% of all reviews.
+[05:26] We also check a stricter version, which is the one star only.
+[05:32] Second, sparsity.
+[05:34] These log to log plots show how many reviews each product and each user has.
+[05:39] Both are heavy tailed.
+[05:40] 77% of users wrote exactly one review, and in our test period, only 16.5% of reviews
+[05:51] come from a user and a product we have both seen before.
+[05:55] So collaborative filtering starts almost right.
+[05:58] And the review text has to do the heavy lifting.
+[06:02] You'll see that pay off on slide 24 and afterward.
+[06:08] And third of all is, and this is the most important finding of our EBA.
+[06:14] The share of negative reviews has changed a lot over time.
+[06:19] From 2013 to 2016, it held at about 10% a year.
+[06:24] Then it jumped in 2020 and reached 21% in 2022.
+[06:29] It roughly doubled and the large categories rose up.
+[06:32] Why does that matter?
+[06:34] A control chart asks, is this product worse now than it used to be?
+[06:38] If the whole market got more negative, almost every product looks worse now,
+[06:42] even if nothing about the product change.
+[06:45] We call this calendar drift.
+[06:47] A naive chart would cry woke instantly, so our model has to handle it.
+[06:56] And the last EDA slide, can we even do this?
+[06:59] A control chart needs a lot of reviews over time.
+[07:02] 3,448 products have at least 200 reviews over at least 12 months.
+[07:08] That's far more than we needed.
+[07:10] Most of these products have a low normal defect rate.
+[07:13] So in a window of 25 reviews, almost 84% of them expect fewer than 5 defects.
+[07:22] That breaks the usual plus or minus 3 sigma limit.
+[07:25] So we used exact limits instead.
+[07:26] We also found about 53,000 exact duplicate rows, about 1%, and we run our key results
+[07:34] without them.
+[07:35] Thanks.
+[07:41] So now I'm handling over, and this is Clay.
+[07:44] So let me explain the core idea with one real chart.
+[07:48] In the fact tree, a p-chart tracks the share of defect parts in each sample.
+[07:53] We map that onto reviews.
+[07:56] The product line is one product's review stream.
+[07:58] Each review is a part.
+[07:59] A one- or two-star review is a defect part, and each sample is 25 reviews in a row.
+[08:07] So this is a real chart from our data for an electric pasta machine.
+[08:13] The following line is its normal defect rate.
+[08:16] The dashed line is the control limit and the most normal randomness can explain.
+[08:22] Then, in January 2021, the chart shoots up, like you.
+[08:27] Buyers start saying that they received a knockoff.
+[08:30] Each red dot is an excursion, a sign that something's changed.
+[08:38] So, technically, the textbook chart doesn't work on reviews out of the box, so we make three upgrades.
+[08:45] So, first, the setup.
+[08:47] The first 30% of the products are reviews at the normal rate.
+[08:51] That's phase one.
+[08:52] And the rest is monitored in Windows at 25.
+[08:55] That's phase two.
+[08:56] So, the baseline never sees the data it judges.
+[09:01] And one of the upgrades that we did is that we have set an exact limit.
+[09:06] Our count is so small, so instead of plus or minus three sigmas, we use the exact binomial limits.
+[09:13] And the second upgrade is that we did a Jeffrey's baseline.
+[09:18] We add half as the baseline, so a product with perfect history can't be flagged for one bad review.
+[09:25] And the third upgrade we did was the most important one, which is a drift adjustment.
+[09:30] Each review gets its own expected defect rate, and that's the rate in its category that works,
+[09:35] plus a fixed offset for that product.
+[09:38] Fit it on phase one only.
+[09:40] Then each window is compared with the exact distribution of defects that we'll expect,
+[09:45] which is called the poison binomial.
+[09:52] So here's what does that.
+[09:55] On the top plane chart on the left, this one on the top left,
+[09:58] this product looks like it's on constant trouble.
+[10:01] 68 excursions. Well after the drifted adjustment on the right you can see that
+[10:07] it drops to 19. The orange line shows its expected rate rising with its category.
+[10:13] A lot of those alarms were just the markets drifting. When we look at the
+[10:18] bottom row, this is a set of cracked paper bags. It stays far above its expected
+[10:24] count even after adjustments. Buyers say that candles come unglued.
+[10:30] that's a really bad catch and the chart keeps it just like here well for the core task which
+[10:37] is rating prediction we climbed a ladder from the clouds we started with two baselines the
+[10:43] global mean and the item mean then the bias model alpha plus the user bias plus the item bias it
+[10:51] converges slowly at a small regularization so it adds an exact recenturing step it keeps the
+[10:57] same answer and converts facts. Next is the bias matrix factorization which is fit with an
+[11:02] alternatively least squares. Then text models which is the TF-IDA on the
+[11:10] reviews title and text with bridge reversion. And finally we use the stacked
+[11:15] model that combines text, biases, recent speed features, and our control chart
+[11:20] features. Each feature is computed only from earlier reviews. And here's the
+[11:30] forecaster for the task search. Looking at the left column, we built five groups of
+[11:36] features at the end of each window. The most important group is SEC States.
+[11:40] That's the recent effects here. A moving average called EWMA and the cost
+[11:48] from statistics, which adds up evidence review by review. Then there's category
+[11:54] drift review velocity and product track and keyword signals from the text well these feeds
+[12:02] uh logistic regression and gradient boosting and we'll compare them against honest baseline
+[12:08] the base rate the persistence and a simple ewma rule output is the probability that the next
+[12:17] window is an exertion so a seller can rank which products detect each month and now we go over to
+[12:23] the results. This is the part that we're most proud of because here we try to break our own results.
+[12:32] Well in our first pass we can see that the plan chart flagged our 4558 windows against 229
+[12:41] expected by TAMS. That looks quite amazing but that TAMS model shuffles away the calendar drift.
+[12:48] We built a tougher test. We simulated every review from the drift model with nothing product specific
+[12:54] going on, and we run the whole pipeline 200 times.
+[12:58] And looking at our right model, we
+[12:59] can see that after the drift adjustment, the real chart
+[13:02] flux 2, 102,001 window, the simulations average about 120.
+[13:11] It never goes above 156.
+[13:14] So about half, which is exactly around 48.1% of the naive
+[13:20] signals with drift and the other half 48.1% is real and that holds when we change the window
+[13:29] size or change the defect definitions remove duplicates or try five different drift models
+[13:35] which is pretty stable and then where exactly are these excursions we don't really have the
+[13:45] ground truth so we look for proxy evidence we match each product I have an episode with a
+[13:51] a similar product that didn't. Afterwards, the episode's product's next 50 reviews
+[13:57] averaged just 0.44 stars lower with a tight confidence level. So these
+[14:03] are lasting drops, not noise. Well, in the text, the most distinctive complaints
+[14:10] during excursion is a fire sock. Six percent of complaints versus two and a
+[14:14] half percent normally. And when we read the 20 strongest episodes on the donut
+[14:19] shape thing like here uh 14 looks like product effects plus counterfeits and listing errors
+[14:28] that's uh which is from one of the rea sdc readings well to check the alarms that capture
+[14:33] more than negative sentiments we ran a blind a human test of 15 matches pair of negative reviews
+[14:40] for the same product same star and close in time uh me and my team member both pulled every pair
+[14:49] of reviews before seeing which group it came from and agreed about 40 of the time which is really
+[14:55] based on personal judgments well explicit physical or functional failures appeared in 64 percent of
+[15:02] excursion reviews against 64 percent of mass controls difference of zero point was a 95
+[15:08] confidence interval from minus 18 to plus 20. with 50 pairs that's inconclusive while a larger
+[15:15] labeled sample is needed this is evidence about reported defects not confirmed manufacturing
+[15:20] failures you can find the figure from the last site on the workbook section 4b okay and now we
+[15:34] come to compare our window chart with custom which sums up evidence reviewed by by review
+[15:41] at the time false alarm rate the custom raised the alarm after a median of 30 reviews instead of 24.
+[15:48] It was earlier than 84% of the episode that they both caught, so for early warnings, the
+[15:55] thumb is about twice as fast.
+[16:02] Now we're coming to task two, can you forecast excursions?
+[16:09] On the nearest test status, where 6.2% of the windows are excursions, gradient boosting
+[16:16] reaches an ROC AOC of 0.96 0.906 persistence which just guesses that whatever happening
+[16:28] keeps happening that's only 0.71 and here's a surprise one simple uh control chart statistic
+[16:35] the EWMA does just as well as machine learning as 0.91 like just here we mentioned is it just
+[16:44] predicting that ongoing problem continues? No. About half of the test positives are brand new
+[16:51] episodes. On those, persistence drops the chance, but the EWMA still scores 0.87. So what drives the
+[17:04] forecast? Mostly the control chart features with the custom on top. If you remove all of them,
+[17:13] create AUC drops by 0.28 like what we mentioned here now in business terms if a seller checks
+[17:21] just the top 10 flag products each month they catch 88 of the 40 uh 482 test excursions more
+[17:29] than half of their flags would be real problems and they get a median of 16 days of warning
+[17:33] So finally we come to our core test. The test errors goes from 2.18 for the global mean to 2.04 for the bias model.
+[17:47] Matrix factorization adds almost nothing, which makes sense because most test users are brand new.
+[17:53] Text is a big jump to 0.58 and staff model gets to 0.45.
+[17:59] well did our control chart features help recent history features helped a
+[18:06] little but once a recession is included the SPC features act essentially comes
+[18:14] to about zero and the confidence interval includes zero so we're
+[18:19] reporting that honestly SPC is great for monitoring and forecasting quality but
+[18:24] it doesn't help predict a single reviews rating. So going over quickly for this
+[18:43] slide we went over like three areas for literature. The related works is about
+[18:53] recommendation systems, the data paper by Ho and his colleagues McAuley and
+[19:00] Beskaldeck who showed recent texts a review text helps most when ratings are
+[19:06] course and Koren's work on matrix factorization and on biases that drift over time. From quality
+[19:12] controls perspectives, Wilmarie's textbook for P-charts and the risk-adjusted custom
+[19:20] from Spaner and their colleagues first used to monitor surgeons. And we referenced a text from
+[19:28] from the effect mining by Abraham and his colleagues
+[19:32] and Brett and Kolata,
+[19:36] who showed the reviews warn about hazards before recalls.
+[19:39] And what's here is our new combination.
+[19:43] A drift adjusted control charge on review streams
+[19:46] tested against tough nulls and turned
+[19:48] into a forecasting task.
+[19:53] So to be clear about our limits,
+[19:56] we do have certain limitations.
+[19:57] Our drift model is quite simple
+[19:59] and we only have proxy evidence so far.
+[20:02] The blinded human label measurements reported defects,
+[20:06] while physical failures and recalls remain unverified.
+[20:10] And we study one category.
+[20:12] Well, next we will label a larger blinded sample
+[20:15] and model trends at the products.
+[20:17] And we'll repeat more
+[20:19] and see if we can come up with other results.
+[20:24] So we have three takeaways in the end.
+[20:27] One, about half of the naive alarm was tripped
+[20:30] and the other half is real.
+[20:32] Second, the excursions are forecastable
+[20:36] with a median of 16 days of warning
+[20:38] and a simple control chart statistics
+[20:40] matches machine learning.
+[20:42] And three, for a rating prediction, text twins,
+[20:47] and we're honest that PwC has almost nothing here.
+[20:52] The warning was in the review
+[20:53] and now something was watching.
+[20:55] Thank you for listening.

@@ -1,0 +1,18 @@
+kind,window,cv_mae_fin
+plain last-N races,1,2.849
+plain last-N races,2,2.7999
+plain last-N races,3,2.7594
+plain last-N races,5,2.7169
+plain last-N races,8,2.6857
+plain last-N races,12,2.6613
+plain last-N races,20,2.6659
+plain last-N races,30,2.6773
+"weighted, half-life (races)",1,2.7528
+"weighted, half-life (races)",2,2.7032
+"weighted, half-life (races)",3,2.6781
+"weighted, half-life (races)",5,2.6594
+"weighted, half-life (races)",8,2.6561
+"weighted, half-life (races)",12,2.664
+"weighted, half-life (races)",20,2.6851
+"weighted, half-life (races)",40,2.7248
+reference: grid only,0,3.0033

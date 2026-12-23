@@ -1,0 +1,216 @@
+[00:00] Hi, I'm Nate Nero. For assignment two, I looked at what games people already own on Steam, and then also which ones do they never open.
+[00:10] So basically, this is the pile of shame for Steam games in your library. And then everything I show in the slides is in my workbook.html.
+[00:21] And then each slide says which notebook section it comes from, so you can follow along.
+[00:25] so here's the number that got me interested in the australian steam data set after cleaning out
+[00:35] things that aren't really games around 34 of the games and people's libraries have zero minutes of
+[00:41] play time so not even played a little but like never launched and then even in my own steam
+[00:47] library i have about three games i've never opened which were from like bundles or sales
+[00:51] so around a third of the purchases are never touched and that matters because most recommenders
+[00:59] we saw treat owns the game as a positive signal and then if a third of those positives were never
+[01:06] opened there's a lot of noise aka implicit feedback so um my predictive task was given a
+[01:18] user and a game in the library predict whether the game is shelved meaning zero play time or played
+[01:24] it's a binary classification on user and game pairs so these are real rows from one user
+[01:34] all old half life era games they probably came in a pack so here's the setting we can see everyone's
+[01:43] whole library but the play status of 20 percent of pairs is hidden so 10 percent for validation
+[01:49] and 10% for testing. So why does this matter? For a store, a shelved purchase is a sale that
+[01:57] created no value for the player. And then for recommenders, it tells us which positive
+[02:02] interactions are real. So how do I evaluate it? My main metric is AUC. The useful output here is
+[02:13] ranking of which purchases are most at risk of being shelved. So AUC measures exactly that. It
+[02:19] needs no threshold and it isn't fooled by the class imbalance where 34% are shelved and 66%
+[02:24] are played. So second, balanced error rate from the classification lecture with a threshold picked
+[02:31] on validation. A trivial classifier gets around 0.5 so it's easy to read. I also report log loss
+[02:39] to check the probabilities are calibrated and accuracy, mostly to show why it's misleading.
+[02:45] predicted played for everything gets almost 66 accuracy while being completely useless
+[02:53] and then for baselines from simple to strongest always predict played so that's the floor
+[03:04] the basic the user's shelf rate some people just buy a lot and play a little also the game's shelf
+[03:12] rate the fraction of its owners who never launched it and the bias model from lecture alpha plus beta
+[03:17] u plus beta i with a logistic link which combines both and then to keep the comparison valid all
+[03:23] tuning happens on validation and the test set is used once at the end features that use labels are
+[03:29] computed out of fold which i'll explain in the modeling section because it's the easiest way to
+[03:34] cheat by accident on test i report bootstrap confidence intervals and paired tests so we
+[03:39] know which differences are real and then this is the australian steam dataset from
+[03:50] From Professor McCauley's lab, the main file is the user libraries for each user, every game they own, and their total playtime in minutes.
+[04:02] And then raw, that's 5.1 million entries from about 71,000 users and 11,000 games.
+[04:08] A second file has stored metadata like genres, tags, price, release date, and specs like multiplayer.
+[04:15] And about 85% of the games match to it.
+[04:17] a small practical detail the files aren't valid json they're actually python dictionaries so
+[04:24] i parsed them with the ast.literal eval and cached them and then in the raw data 36 percent of
+[04:34] entries about are shelved but when i looked at which games were shelved the most something was
+[04:39] different so these are the two most common items or these are the most common items i removed
+[04:49] dota 2 test left 4 dead 2 beta patch testing servers and sdk they aren't actually purchases
+[04:56] they show up automatically when you own the main game and nobody opens them so together that's 188
+[05:02] thousand entries around 3.7 percent of the data and 90 percent of them are shelved versus 34
+[05:08] for real games left in the model would score easy points on test servers are never opened
+[05:14] the filter isn't perfect um like dlc quest is a real game that's played 95 percent of the time
+[05:22] uh removed only because its name contains dlc it has around 2500 entries so it changes nothing but
+[05:31] name matching is a little crude so two more cleaning steps first uh tiny libraries among
+[05:42] users with fewer than five games nine percent have zero play time on every single game compared with
+[05:47] 0.2 percent of everyone else that looks like private profiles where play times is hidden
+[05:52] not people who never play so i keep users with at least five games second about 14 of entries
+[05:59] are games with no store metadata instead of dropping them i keep them with a flag because
+[06:04] they're actually shelved more 42% versus 33% so being missing is informative and then after
+[06:12] cleaning there was 4.89 million pairs 62,000 users about 10,800 games and 34.3 shelved and I split
+[06:23] the pairs randomly 80 10 10 and the shelved rate is the same across the three splits and then here's
+[06:33] that cleaning code the first three lines are non-game filter a regular expression on item
+[06:39] names for words like beta test server sdk demo and dlc the slash b on each side means whole words
+[06:45] only so a game called contest wouldn't match test and then the bottom part is um counts each user's
+[06:53] library after removing non-games and keep only users without at least five games the print
+[06:58] statement in between is where nine percent versus 0.2 in profile number on the previous slide comes
+[07:02] from so now some exploration on the left price the cheapest paid games two to five dollars are
+[07:14] shelved almost half the time that's the sale and bundle zone games from 20 to 60 dollars are
+[07:20] shelved under 20 percent of time if you paid full price you probably wanted it two exceptions to
+[07:26] that free games at 29 percent are easy to grab and forget and 60 plus at 36 percent which are
+[07:33] mostly complete packs and in the middle uh popularity games with only a few hundred owners
+[07:40] are shelved about half the time the most popular ones are about 13 percent and then on the right
+[07:48] library size people with up to about 50 games have roughly 24 percent shelved and it climbs
+[07:56] to 40 percent for the biggest libraries so collectors are real and a user level effect
+[08:01] that matters so here's three more views on the left is each user's shelved share for users with
+[08:12] at least 20 games most people are about 10 and 40 percent with a long tail who've opened almost
+[08:18] nothing so per user effects are real and in the middle our genre effects are small strategy and
+[08:25] racing are a little above average early access and simulation are lower but nothing super dramatic
+[08:30] And then on the right, games from the 1990s are shelved 60-80% of the time versus 25-30%
+[08:36] for recent ones.
+[08:38] Mostly old classics that came in bundles.
+[08:41] So what goes unplayed is less about the kind of game and more about how it got into the
+[08:51] library.
+[08:52] So here's section 3, modeling.
+[08:53] Formally, I minimize log loss on binary label for each user game pair.
+[09:00] I went through models roughly in the order of the course.
+[09:02] the bias model, the latent factor model, logistic regression on hand-built features, a hybrid
+[09:08] of latent factors and features, and light GBM as an outside reference.
+[09:14] And the table gives one strength and one weakness for each.
+[09:22] And here are the features, 35 of them in 6 groups.
+[09:28] And then metadata is price, free, genres, multiplayer, release year, and a missing flag.
+[09:36] is how many people own the game the user's library size and ownership
+[09:39] concurrent score co-occurrence score how much this game
+[09:43] goes with the other things you own shelf rates for the game and for the
+[09:48] user and then user by genre the user's shelf
+[09:52] rate within this game's genres playtime stats and taste fit and
+[09:57] ease model trained on played games only which scores how much
+[10:00] this game looks like what you wanted to actually play and then ease is
+[10:05] Stex 2019 linear item to item model. It's a single closed-form solve so it's
+[10:11] fast on about 7,000 games. Okay, this is the part that's easiest to get wrong.
+[10:21] Take the game's shelf rate. If I computed it on all training pairs and used it as a
+[10:25] feature for those same pairs, each pair's own label is inside its feature. For a
+[10:30] game with five owners, it practically tells the model the answer so the
+[10:33] validation numbers stop being trustworthy. The code shows the fix. Make
+[10:39] Feature takes two sets of pairs, context pairs, whose labels it may use, and target pairs, the
+[10:44] ones it builds features for. For training, I split the pairs into five folds, and each fold gets
+[10:50] features computed from the other four. Context is train where fold is not k. Target is where fold is
+[10:58] k. Validation and test use all of the training as context, since their labels were never in it.
+[11:04] It's the same idea as target encoding in CatBoost.
+[11:13] This is probably my favorite result.
+[11:15] Left is taste fit, so does the game look like what people with your play history actually
+[11:21] play?
+[11:22] Split into deciles.
+[11:24] In the lowest decile, 65% of the games are shelved, and the highest 6%.
+[11:28] So that's it.
+[11:29] It's a pretty huge and clean effect.
+[11:32] And on the right is ownership co-occurrence.
+[11:35] same ease model but trained on what people own instead of what they play and it goes with it
+[11:40] goes the opposite way the games that fit best with your library are shelved more from about 23 up to
+[11:46] 52 in the ninth decile and then why things that are owned together are usually bought together
+[11:53] in bundles and franchise packs so people like you own it and people like you play it are almost
+[11:58] opposite signals for recommender systems this means training on ownership partly teaches the
+[12:03] model to recommend bundle filler and this is how tastefit is computed ease is stex 2019 model and
+[12:15] the whole thing is six lines build the item by item matrix x transpose x add lambda to the diagonal
+[12:21] invert it divide each column by its diagonal entry and flip the sign then zero the diagonal
+[12:26] this gives weight matrix b and a user score for a game is their row of x times b
+[12:33] The important detail is the bottom panel for taste fit.
+[12:38] X is built only from context pairs that were played where shelved equals zero.
+[12:43] The ownership score uses the same function on the full ownership matrix.
+[12:48] Same model, different input, and opposite effects, which is what we saw from the previous
+[12:52] slide.
+[12:56] Now, the models from class.
+[12:58] The bias model predicts sigma of alpha plus beta u plus beta i, and the latent factor
+[13:02] model adds gamma u dot gamma i.
+[13:05] For the bias model, the best lambda was 10 to the minus 4 at 0.86 validation AUC.
+[13:11] For latent factors, I tried four combinations of dimension and lambda.
+[13:15] K equals 64 with lambda as 0.01 was the best at 0.887.
+[13:21] The table shows that run training loss keeps falling, but validation AUC peaks at epoch 5 and then slips.
+[13:32] So that's overfitting, so I use early stop.
+[13:35] stopping on validation AUC. Here's how that's implemented in TensorFlow. The logits function
+[13:46] is the whole model family. It always has alpha plus the two biases. If k is above zero, it adds
+[13:51] a dot product of the user and game vectors. That's the latent factor model. If there are features,
+[13:56] it adds a linear term, theta times x. That's the hybrid. So all three terms are the same class with
+[14:00] different settings. The bottom lines are the training objective, mean log, loss plus an L2
+[14:06] penalty on the parameters in the batch the highlighted line divides the penalty by the
+[14:11] batch size so it's per example like the loss if you sum it instead the penalty swamps the data
+[14:18] in an earlier bpr version of the project that i made the model collapses to just predicting
+[14:24] popularity and then then the feature models so logistic regression on standard features itunes
+[14:36] c on a 1 million pair sample and it didn't matter at all got 0.73 for every value with
+[14:43] 35 features and millions of rows so there's nothing to overfit. The hybrid is
+[14:50] the latent vector model plus a linear term on the features trained together in
+[14:54] the same TensorFlow model. That's basically a factorization machine where
+[14:57] only the user game interaction is factorized. It gets 0.8905 on validation
+[15:03] and then like GBM on the same features or the early stopping validation 962
+[15:07] boosting rounds 0.8936 and it's my reference for how much nonlinear feature
+[15:13] interactions at. So here's section 4 of the test results ranked by AUC with bootstrap intervals.
+[15:21] Always played gets 0.5 AUC and 0.5 BER but 66% accuracy which is why accuracy alone misleads
+[15:30] here. The user shelf rate gets 0.73 and the game's 0.81 so the game matters more than the person.
+[15:36] The bias model combines both 0.86 latent factors at almost 0.03 more to 0.887 which beats the
+[15:44] logistic regression with all 35 handmade features.
+[15:49] The hybrid gets 0.89 and like JPM is the best at 0.893
+[15:52] with the lowest BER.
+[15:55] The intervals are about plus or minus 0.001
+[15:57] because the test set has almost half a million pairs.
+[16:03] So since the gaps at the top are small,
+[16:05] I check them with a paired bootstrap.
+[16:08] That's the code at the top.
+[16:09] So draw a resample of the test pairs,
+[16:11] compute both models AUC on the same resample
+[16:13] and keep the difference.
+[16:15] that 100 times and take the 2.5 and 97.5 percentiles. Pairing matters because both models see the
+[16:23] same easy and hard pairs so the noise cancels out. Every step is significant. Two big jumps
+[16:28] are the bias model over the item shelf rate plus 0.051 and latent factors over the bias model plus
+[16:35] 0.027. The smallest gaps are about 0.003 with intervals still above zero. So which features
+[16:46] matter i retrained the light gbm on a 1 million pair sample once without each feature group and
+[16:53] once with only that group with everything it gets 0.890 removing taste fit cost 0.014
+[17:00] and removing ownership cost 0.013 every other group costs 0.002 or less which means
+[17:06] they mostly overlap with each other and then in the only column the shelf rates alone
+[17:11] already get 0.85 ownership alone 0.82 and metadata alone only 0.77 so what predicts a shelf game
+[17:21] isn't really what kind of game it is it's how well it fits what you play and how it got into your
+[17:26] library so what did the models learn on the left logistic regression coefficients the taste fit
+[17:34] pulls hardest towards played towards shelved the game's shelf rate the user's rate in the
+[17:38] the genre and ownership co-occurrence. The user's overall rate is basically zero once the genre
+[17:44] specific one is in. So habits are genre specific. And then on the right, the games with the biggest
+[17:52] shelf bias. They're mostly not standalone games. Two expansions, a web series, Bioshock 2 remastered,
+[17:59] a free upgrade for owners of the original. So some label noise got past my filter. At the other end
+[18:06] are DayZ and CSGO games people bought to play. So where do the models work? On the left,
+[18:18] test AUC by library size. The personalized models get better as libraries grow since there's more
+[18:23] to learn from. Like GBM goes from 0.87 to 0.91 but the item rate baseline gets worse for the
+[18:29] biggest libraries dropping to about 0.77 because collectors shove games that other people do play.
+[18:34] and then on the right by how many owners the game has the rarest games are actually the easiest
+[18:42] around 0.19 or 0.91 and mid-popularity games are the hardest around 0.87 the order of the
+[18:49] models barely changes from group to group so the overall result isn't driven by one slice of the
+[18:53] data so then last check calibration if a model says there's a 40 chance a game is shelved about
+[19:02] 40% of the game should be shelved. All four models sit close to the diagonal, so the outputs are
+[19:08] usable and has probabilities. The feature model is slightly underpredict in the middle range.
+[19:13] My guess is that it comes from out-of-fold features. In training, each pair of statistics
+[19:18] were built from four-fifths of the training data, while at test time, they use all of it,
+[19:22] so there's a small shift between the two. And the bias model, which has no such features,
+[19:26] sits right on the line, which fits that explanation. And then here's some related
+[19:35] work this data set is from professor mccauley's group pathic and colleagues use it for bundle
+[19:39] recommendation recommendation and my results are the flip side bundles raise ownership but bundle
+[19:45] like games are exactly what goes unplayed one mccauley modeled the chain purchase play review
+[19:52] recommend and my task is the first link so the sas rec treats every steam interaction as positive
+[19:59] and who Corrin and Walensky argued implicit feedback is confidence, not preference.
+[20:05] The data puts a number on that.
+[20:09] I couldn't find the exact published results for it, so the comparison is more qualitative.
+[20:15] And then limitations.
+[20:18] The biggest is that there are no timestamps.
+[20:20] A game bought last week and one ignored for five years both showed zero playtime,
+[20:24] so some shelf games are really not played yet.
+[20:28] Prices today's store price, not what people paid.
+[20:31] some add-ons still get past the name filter um and it's only australian users from one crawl
+[20:37] and then next i get purchase or first play dates filter non games using store data instead of names
+[20:44] feature precision on the top at-risk purchases and use the model inside a recommender to downgrade
+[20:50] positives that are probably never played and then to wrap up first a third of the games people own
+[20:58] on Steam are never launched and that's predictable at .89 AUC on test.
+[21:03] Second, the most useful signals are about how a game fits you, fitting what you play
+[21:08] predicts it gets played, and fitting what you own predicts it gets shelved, which is
+[21:13] what bundles look like.
+[21:15] And then third, on the modeling side, the latent factor model from class using only
+[21:19] IDs beat 35 handmade features and combining the two was best.
+[21:24] And then fourth, if you build a recommender on ownership data, owns it is a noisy positive.
+[21:34] And thank you for watching.

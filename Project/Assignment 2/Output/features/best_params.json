@@ -1,0 +1,9 @@
+{
+  "h_short": 6.0,
+  "h_mid": 8.0,
+  "h_long": 80.0,
+  "c_con": 0.5,
+  "c_drv": 0.9,
+  "k_prior": 2.0,
+  "ridge_alpha": 300.0
+}

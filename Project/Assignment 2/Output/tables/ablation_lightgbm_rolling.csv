@@ -1,0 +1,7 @@
+experiment,n_features,cv_mae_fin,mae_2019,mae_2020,mae_2021,mae_2022,mae_2023,mae_2024
+Full model,56,2.3605,2.3735,2.5586,2.3131,2.3314,2.3999,2.1863
+Full minus practice pace,49,2.3856,2.4503,2.6635,2.2883,2.3342,2.4405,2.1369
+Full minus sprint weekend,49,2.3551,2.3735,2.5586,2.3131,2.3103,2.3956,2.1792
+Full minus practice and sprint,42,2.3906,2.4503,2.6635,2.2883,2.3436,2.45,2.1482
+Full minus qualifying pace,49,2.3576,2.3688,2.5431,2.3025,2.3006,2.4092,2.2213
+"Full minus qualifying, practice, sprint",35,2.3995,2.4557,2.6848,2.3137,2.3116,2.4446,2.1866

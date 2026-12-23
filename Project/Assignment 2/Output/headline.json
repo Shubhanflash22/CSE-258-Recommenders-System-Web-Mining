@@ -1,0 +1,68 @@
+{
+  "objective": "Minimise average error",
+  "headline": "median5_anch",
+  "anchor_params": {
+    "bias": {
+      "w1": 1.0,
+      "K": 19
+    },
+    "ridge": {
+      "w1": 1.0,
+      "K": 12
+    },
+    "gbm": {
+      "w1": 0.8,
+      "K": 8
+    },
+    "rf": {
+      "w1": 1.0,
+      "K": 12
+    },
+    "extratrees": {
+      "w1": 1.0,
+      "K": 12
+    },
+    "xgb": {
+      "w1": 0.9,
+      "K": 8
+    },
+    "lgbm": {
+      "w1": 0.8,
+      "K": 8
+    },
+    "catboost": {
+      "w1": 0.8,
+      "K": 8
+    },
+    "mlp": {
+      "w1": 1.0,
+      "K": 19
+    },
+    "lambdarank": {
+      "w1": 1.0,
+      "K": 19
+    },
+    "lstm": {
+      "w1": 0.6,
+      "K": 19
+    },
+    "median3": {
+      "w1": 0.8,
+      "K": 8
+    },
+    "median5": {
+      "w1": 0.8,
+      "K": 8
+    },
+    "stack": {
+      "w1": 0.8,
+      "K": 8
+    }
+  },
+  "chosen_on": "mean average error (MAE) over rolling validation seasons 2019-2024",
+  "classifier_best": {
+    "dnf": "xgb",
+    "podium": "xgb",
+    "top10": "logit"
+  }
+}

@@ -1,0 +1,11 @@
+team_key,n,mae_grid,mae_best,improvement
+alpine,42,2.69,2.033,0.657
+aston-martin,41,2.976,2.62,0.356
+ferrari,42,2.762,1.646,1.116
+haas,44,3.705,2.777,0.928
+mclaren,45,1.6,1.547,0.053
+mercedes,44,2.386,2.192,0.194
+racing-bulls,42,3.238,2.926,0.312
+red-bull,45,2.844,1.951,0.893
+sauber,39,3.769,3.141,0.628
+williams,40,3.125,2.136,0.989

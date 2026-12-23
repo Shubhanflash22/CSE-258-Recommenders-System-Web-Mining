@@ -1,0 +1,31 @@
+task,split,model,auc,hit_rate_topk,log_loss,brier
+podium,val,logit,0.914,0.5556,0.2513,
+podium,val,gbm,0.94,0.6667,0.2212,
+podium,val,lgbm,0.9431,0.6667,0.2189,
+podium,val,xgb,0.9421,0.6806,0.2186,
+podium,val,grid baseline,0.9206,0.6667,,
+top10,val,logit,0.9081,0.8417,0.3975,
+top10,val,gbm,0.9052,0.8375,0.4025,
+top10,val,lgbm,0.9073,0.8292,0.4015,
+top10,val,xgb,0.9076,0.8458,0.3997,
+top10,val,grid baseline,0.8888,0.8375,,
+dnf,val,logit,0.6222,,0.3269,0.0908
+dnf,val,gbm,0.6018,,0.3294,0.0916
+dnf,val,lgbm,0.5994,,0.3285,0.0911
+dnf,val,xgb,0.6085,,0.3263,0.0906
+dnf,val,constant base rate,0.5,,0.3394,0.0934
+podium,test,logit,0.9412,0.7222,0.2178,
+podium,test,gbm,0.9389,0.625,0.2162,
+podium,test,lgbm,0.9525,0.7639,0.1993,
+podium,test,xgb,0.9508,0.75,0.2008,
+podium,test,grid baseline,0.9302,0.75,,
+top10,test,logit,0.8492,0.7625,0.4792,
+top10,test,gbm,0.8434,0.7583,0.4922,
+top10,test,lgbm,0.8497,0.7708,0.4834,
+top10,test,xgb,0.8449,0.7542,0.4889,
+top10,test,grid baseline,0.8359,0.7792,,
+dnf,test,logit,0.5935,,0.3553,0.1022
+dnf,test,gbm,0.5712,,0.3636,0.105
+dnf,test,lgbm,0.5919,,0.3536,0.1017
+dnf,test,xgb,0.6167,,0.3527,0.1015
+dnf,test,constant base rate,0.5,,0.3653,0.1043

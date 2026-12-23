@@ -1,0 +1,51 @@
+Part 1:
+  Grader 1: The time-based protocol, metrics, baselines, and validity checks are exceptionally clear and well justified. (5 points)
+  Grader 2: Predictive task is clear. Good chronological train/test/split and variety of evaluation metrics; clear and reasonable baseline. (5 points)
+  Grader 3: The presentation theme is unfortunately the exact same as two other presentations I reviewed that I believe were completely AI generated. However, the decision made here is sufficiently interesting, and is well explained (2 points)
+  Grader 4: Really clear setup. You explained why the grid is the baseline to beat and why you split by time, and the pit-lane and DNF handling showed you'd thought hard about what a fair prediction looks like. (5.0 points)
+  Grader 5: Framing the project around whether any model can beat the simple guess that every driver finishes where they started was a great hook. You also made it very clear how predicting race finishes connects to the course and becomes a recommendation problem. (5 points)
+  Grader 6: I liked how clearly you defined what the model knows before the race and used the starting grid as the benchmark. Treating retirements separately also helped me understand what the finishing-position error measures. (5 points)
+  Grader 7: The prediction task is clearly motivated, and using starting position as the main baseline is a thoughtful choice. The time-based evaluation closely reflects the real prediction setting. (5 points)
+  median = 5.0
+
+Part 2:
+  Grader 1: EDA explains the era choice, reliability shifts, and feature construction with useful tables and plots. (4 points)
+  Grader 2: Awesome EDA examining whether driver matters, season-to-season comparisons, etc. Data preprocessing methodology is good and clearly explained. Bonus point for identifying the change in 2014 and providing real-world context for it. (6 points)
+  Grader 3: Same as first explanation. (2 points)
+  Grader 4: The era plots made the 2014 cutoff easy to buy, and I liked the team vs driver consistency comparison. Filling missing qualifying from the grid so the data doesn't skew toward clean weekends was a smart call. (4.5 points)
+  Grader 5: Excellent work with the F1DB data. You explained why you narrowed the data, showed the starting grid and your early findings, and walked through how you filled gaps, so every processing choice was easy to follow. (5 points)
+  Grader 6: The retirement plot made it easy to see why you trained on the modern era, and the team-form plots explained where those features came from. It was helpful to see what you did with pit-lane starts and missing qualifying positions. (5 points)
+  Grader 7: The dataset, preprocessing, and exploratory analysis are clearly presented. The observations about driver and constructor performance provide a good foundation for feature selection. (4 points)
+  median = 4.5
+
+Part 3:
+  Grader 1: The modeling section is very thorough, covering bias, latent factors, factorization machines, kNN, SVD, and a hybrid model. (5 points)
+  Grader 2: Very clear, all parts covered. Good covering importance of each feature group, and identifying why retirement reason can't be a feature. (5 points)
+  Grader 3: Same as first explanation. (3 points)
+  Grader 4: I liked the grid anchor a lot, and you tuned its weights on validation only, which is the right way to do it. You explained the tradeoffs between model families well in the talk, but most of the model code lives outside the notebook, so the walkthrough felt a little light. (4.5 points)
+  Grader 5: Trying all five models from class before choosing boosted trees made the comparison really convincing. The code was simple and clear, and you were upfront about the limitations and how you worked around them. (5 points)
+  Grader 6: Leaning more on the starting grid for drivers at the front made sense after seeing the early plots. Showing the models with and without that adjustment made it easy to see what it added. (5 points)
+  Grader 7: The project explores a diverse set of models and explains why anchoring predictions to the starting grid is useful. The comparison with course models is particularly interesting. (5 points)
+  median = 5
+
+Part 4:
+  Grader 1: Evaluation is rigorous with rolling validation, race-level bootstrap intervals, and honest negative results. (5 points)
+  Grader 2: Very thorough establishing how model beats all baselines, identifying where the gain is greatest, and distinguishing diagnostics from predictions. Good job using confidence intervals and acknowledging limitations of findings. Bonus point for being so thorough and precise. (6 points)
+  Grader 3: Same as first explanation. (3 points)
+  Grader 4: This was my favorite part. You only touched 2025 once, put a bootstrap CI on the gain over the grid, and were upfront that there's no improvement at the front and that the course models lose on test. (5.0 points)
+  Grader 5: Rolling validation from 2014 to 2024 was a smart way to respect time order, and MAE is an easy metric to interpret here. Explaining what the model actually found and why it scored the way it did took this beyond the numbers. (5 points)
+  Grader 6: Testing on the full 2025 season after rolling validation and resampling whole races made the results convincing. The average miss for finishers fell from 2.894 to 2.285 places, and I liked that you also pointed out that exact hits didn't increase. (5 points)
+  Grader 7: The evaluation is very comprehensive, with rolling validation, race-level bootstrap intervals, and analysis across different starting positions. I appreciate the honest discussion of where the model struggles. (5 points)
+  median = 5
+
+Part 5:
+  Grader 1: Related work includes several relevant sources and compares them critically to this study. (4 points)
+  Grader 2: Thorough explanation of related work and comparison of results. Above and beyond work for building a website with further detail - bonus point for that! Amazing job. (6 points)
+  Grader 3: Same as first explanation. (2 points)
+  Grader 4: The citations fit well and you tied Bell et al. back to your team vs driver finding. The only number you compared against was an unreviewed course project (3.3 vs your 2.93), so it felt a bit loose. The race-by-race website was a really fun extra though! (4.0 points)
+  Grader 5: The prior work was well explained and clearly supported your approach. Bonus point for building a website where anyone can check the predictions race by race, which goes well beyond the assignment and makes the results fully transparent. (6 points)
+  Grader 6: The papers on qualifying and team strength fit nicely with what you found. I'd have liked a quick comparison of which seasons each study tested on and how they handled retirements. (4 points)
+  Grader 7: The related work covers several relevant approaches to Formula 1 prediction and directly connects previous findings to the project's results.  (5 points)
+  median = 4
+
+Sum of medians = 23.5

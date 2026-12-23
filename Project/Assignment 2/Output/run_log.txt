@@ -1,0 +1,649 @@
+
+======================================================================
+  RUNNING 01_build_data.py
+======================================================================
+Raw data already present, skipping download.
+saved races.csv  (503, 8)
+saved results.csv  (10562, 14)
+saved qualifying.csv  (10542, 8)
+saved practice.csv  (29694, 8)
+saved sprint.csv  (480, 11)
+saved sprint_qualifying.csv  (360, 8)
+saved drivers.csv  (129, 4)
+saved constructors.csv  (39, 2)
+practice rows 29694 | sprint weekends 24 | sprint-qualifying weekends 18
+503 races 2000-2025, 10562 result rows (5108 in the 2014+ model era)
+Sanity checks passed. Data in: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Input\data
+
+======================================================================
+  RUNNING 02_eda.py
+======================================================================
+saved table eda_eras_dnf_and_grid_mae.csv
+saved figure eda_eras.png
+saved table eda_overview.csv
+        races  rows  drivers  teams  dnf_rate  pit_lane_starts  missing_quali
+season                                                                       
+2014       19   407       24     11     0.197               14             12
+2015       19   380       22     10     0.200                4             12
+2016       21   462       24     11     0.171                9             15
+2017       20   400       25     10     0.215                5              4
+2018       21   420       20     10     0.181                5              7
+2019       21   420       20     10     0.114               12             12
+2020       17   340       23     10     0.156                5              0
+2021       22   440       21     10     0.114               10              8
+2022       22   440       22     10     0.145                9              5
+2023       22   440       22     10     0.118               17              7
+2024       24   479       24     10     0.100               16              7
+2025       24   480       21     10     0.117               23              8
+all       252  5108       62     12     0.150              129             97 
+
+saved table eda_team_avg_finish_by_season.csv
+saved figure eda_team_avg_finish_by_season.png
+saved table eda_finish_by_grid_slot.csv
+saved figure eda_grid_vs_finish.png
+saved table eda_grid_baseline_by_season.csv
+        spearman_grid_vs_finish  mae_finish_equals_grid  mae_finishers_only
+season                                                                     
+2014                      0.622                   3.880               3.248
+2015                      0.649                   3.529               2.987
+2016                      0.643                   3.708               2.971
+2017                      0.566                   3.822               3.048
+2018                      0.574                   3.864               3.076
+2019                      0.626                   3.493               2.954
+2020                      0.606                   3.762               3.185
+2021                      0.656                   3.243               2.823
+2022                      0.527                   3.950               3.234
+2023                      0.592                   3.755               3.271
+2024                      0.731                   2.898               2.585
+2025                      0.657                   3.342               2.894 
+
+saved table eda_dnf_rate_by_team.csv
+saved table eda_dnf_reasons.csv
+saved figure eda_dnfs.png
+saved table eda_teammate_gap_by_season.csv
+        abs_fin_gap  abs_quali_gap
+season                            
+2014           4.43           2.92
+2015           4.39           2.79
+2016           4.75           2.78
+2017           4.94           3.20
+2018           4.70           3.07
+2019           4.33           3.07
+2020           4.71           3.14
+2021           4.49           3.81
+2022           4.76           3.88
+2023           4.75           4.79
+2024           4.38           4.31
+2025           5.05           5.11 
+
+saved figure eda_teammate_gap.png
+saved table eda_season_to_season_rank_correlation.csv
+             team  driver
+2014->2015  0.830   0.512
+2015->2016  0.867   0.710
+2016->2017  0.879   0.735
+2017->2018  0.644   0.903
+2018->2019  0.711   0.591
+2019->2020  0.778   0.763
+2020->2021  0.888   0.932
+2021->2022  0.927   0.569
+2022->2023  0.927   0.772
+2023->2024  0.697   0.757
+2024->2025  0.782   0.784 
+
+saved table eda_team_form_window_vs_next_race.csv
+        spearman_with_next_race     n
+window                               
+1                         0.567  2543
+3                         0.664  2519
+5                         0.689  2495
+10                        0.703  2435 
+
+saved table eda_drivers_who_changed_team.csv
+drivers: 62, changed team: 29
+first season in data (counts; 2000 = already on grid when the data starts): {2000: 23, 2001: 8, 2002: 5, 2003: 6, 2004: 4, 2005: 6, 2006: 6, 2007: 6, 2008: 2, 2009: 5, 2010: 5, 2011: 5, 2012: 2, 2013: 5, 2014: 5, 2015: 5, 2016: 5, 2017: 4, 2018: 2, 2019: 3, 2020: 3, 2021: 3, 2022: 2, 2023: 3, 2024: 3, 2025: 3} 
+
+saved table eda_missing_values.csv
+                missing                                  note
+quali_pos            97  NC or DSQ in qualifying, or no entry
+laps                 40    retired before lap 1 or unrecorded
+reason_retired     4241     expected: only DNFs have a reason
+
+EDA done. Figures: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\figures | Tables: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables
+
+======================================================================
+  RUNNING 03_features.py
+======================================================================
+features: (5108, 94) | saved C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\features\features.csv
+rows per split: {'train': 4149, 'test': 480, 'val': 479} | warmup rows: 66
+NaNs in feature columns: 0
+
+Leakage test (outcomes of the target race and all later races hidden):
+  race ordinal 251 (race_id 898, 2014 round 1): PASS
+  race ordinal 258 (race_id 905, 2014 round 8): PASS
+  race ordinal 298 (race_id 945, 2016 round 10): PASS
+  race ordinal 330 (race_id 977, 2018 round 1): PASS
+  race ordinal 376 (race_id 1023, 2020 round 5): PASS
+  race ordinal 411 (race_id 1058, 2022 round 1): PASS
+  race ordinal 444 (race_id 1091, 2023 round 12): PASS
+  race ordinal 455 (race_id 1102, 2024 round 1): PASS
+  race ordinal 467 (race_id 1114, 2024 round 13): PASS
+  race ordinal 479 (race_id 1126, 2025 round 1): PASS
+  race ordinal 490 (race_id 1137, 2025 round 12): PASS
+  race ordinal 502 (race_id 1149, 2025 round 24): PASS
+Leakage test passed.
+
+Spearman with finishing position (train, excl. warm-up; positive = predicts worse finish):
+q_depth             -0.538
+drv_hist_w_l        -0.342
+n_prior_races_drv   -0.320
+grid_minus_quali    -0.096
+gap_behind_pct      -0.050
+fp_n                -0.045
+spr_gain            -0.011
+spr_has             -0.007
+sq_has              -0.005
+season_round        -0.003
+trk_dnf             -0.001
+trk_overtake         0.001
+trk_street           0.002
+sq_gap_pct           0.010
+spr_dnf              0.013
+is_new_to_team       0.037
+tm_gap_fin_s         0.071
+drv_vs_tm_fp         0.074
+pit_lane_start       0.087
+drv_vs_tm_q1         0.089
+spr_team_pos_c       0.095
+spr_pos_c            0.099
+tm_gap_quali_s       0.102
+drv_trk_dev          0.119
+gap_ahead_pct        0.121
+tm_gap_quali_l       0.150
+tm_gap_fin_l         0.151
+drv_crash_l          0.163
+gain_s               0.163
+con_trk_dev          0.204
+gain_l               0.236
+drv_dnf_l            0.256
+con_mech_l           0.263
+con_dnf_l            0.338
+team_q1_gap_best     0.484
+q1_gap_pct           0.485
+q_gap_pct            0.499
+fp_gap_last          0.505
+team_fp_gap_best     0.540
+fp_gap_mean          0.542
+fp_gap_min           0.551
+bl_drv5              0.563
+fp_rank              0.584
+drv_quali_l          0.593
+bl_con5              0.595
+drv_fin_l            0.597
+drv_fin_s            0.601
+drv_quali_m          0.604
+con_fin_s            0.606
+con_quali_s          0.607
+drv_fin_m            0.607
+con_quali_l          0.608
+drv_quali_s          0.609
+con_quali_m          0.610
+bl_grid              0.612
+grid                 0.612
+con_fin_l            0.613
+con_fin_m            0.614
+quali_filled         0.622
+
+======================================================================
+  RUNNING 04_baselines.py
+======================================================================
+
+=== VAL (2024) ===
+                        mae_all  mae_finishers  exact_hits_fin  within1_fin  within2_fin  spearman_pooled  spearman_per_race  podium_auc  podium_hit_rate_top3  top10_auc  top10_hit_rate_top10
+description                                                                                                                                                                                    
+Constant mid-field       4.9906         4.6160             NaN          NaN          NaN              NaN                NaN         NaN                   NaN        NaN                   NaN
+Finish = grid            2.8977         2.5847          2.7917       7.4583      11.2500           0.7311             0.7846      0.9206                0.6667     0.8888                0.8375
+Driver 5-race avg        3.3876         2.9529          1.6250       5.7500       8.8333           0.6441             0.7314      0.8730                0.4861     0.8503                0.7667
+Constructor 5-race avg   3.3850         2.9232          1.6250       5.5000       8.7917           0.6250             0.7364      0.8871                0.6389     0.8398                0.7833
+
+=== TEST (2025) ===
+                        mae_all  mae_finishers  exact_hits_fin  within1_fin  within2_fin  spearman_pooled  spearman_per_race  podium_auc  podium_hit_rate_top3  top10_auc  top10_hit_rate_top10
+description                                                                                                                                                                                    
+Constant mid-field       5.0000         4.5708             NaN          NaN          NaN              NaN                NaN         NaN                   NaN        NaN                   NaN
+Finish = grid            3.3417         2.8939          3.4583       7.3333       10.125           0.6565             0.7352      0.9302                0.7500     0.8359                0.7792
+Driver 5-race avg        3.8550         3.3085          1.7083       4.9167        8.250           0.5098             0.6306      0.8981                0.5972     0.7594                0.6792
+Constructor 5-race avg   3.9888         3.4882          1.7917       4.6667        7.875           0.4947             0.5835      0.8722                0.5556     0.7457                0.6917
+
+Saved: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables\baselines_metrics.csv | C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\predictions\baseline_predictions.csv
+
+======================================================================
+  RUNNING 05_tune_features.py
+======================================================================
+Tuning 72 feature settings x 4 ridge alphas, rolling validation 2019-2024 ...
+  20/72  (54s)
+  40/72  (107s)
+  60/72  (160s)
+done in 192s. Mean finishers MAE over 6 folds: best 2.650 | median 2.672 | worst 2.713
+Best settings: {'h_short': 6.0, 'h_mid': 8.0, 'h_long': 80.0, 'c_con': 0.5, 'c_drv': 0.9} ridge alpha 300.0
+Top 5:
+  h_short  h_mid  h_long  c_con  c_drv  alpha  cv_mae_fin  mae_2019  mae_2020  mae_2021  mae_2022  mae_2023  mae_2024
+       6      8      80    0.5    0.9    300       2.650     2.609     2.777     2.582     2.778     2.671     2.483
+       6      8      40    0.5    0.9    300       2.651     2.606     2.774     2.586     2.782     2.673     2.482
+       6     12      80    0.5    0.9    300       2.651     2.608     2.781     2.582     2.777     2.671     2.485
+       6      8      80    0.5    0.7    300       2.651     2.607     2.780     2.587     2.780     2.668     2.483
+       6      8      40    0.5    0.7    300       2.651     2.605     2.778     2.587     2.783     2.670     2.481
+Saved best_params.json and features_tuned.csv (5108, 94)
+
+How many past races? (ridge, grid + driver + team form over one window, rolling CV finisher MAE)
+                        kind  window  cv_mae_fin
+         plain last-N races       1      2.8490
+         plain last-N races       2      2.7999
+         plain last-N races       3      2.7594
+         plain last-N races       5      2.7169
+         plain last-N races       8      2.6857
+         plain last-N races      12      2.6613
+         plain last-N races      20      2.6659
+         plain last-N races      30      2.6773
+weighted, half-life (races)       1      2.7528
+weighted, half-life (races)       2      2.7032
+weighted, half-life (races)       3      2.6781
+weighted, half-life (races)       5      2.6594
+weighted, half-life (races)       8      2.6561
+weighted, half-life (races)      12      2.6640
+weighted, half-life (races)      20      2.6851
+weighted, half-life (races)      40      2.7248
+       reference: grid only       0      3.0033
+saved window_sweep.png / window_sweep.csv
+
+======================================================================
+  RUNNING 06_model_sweep.py
+======================================================================
+rolling folds 2019-2024 | refit rows 4562 (2014-24) | test 480 (2025)
+Bias model (driver+team+circuit)   CV finisher MAE 2.852  settings {'alpha': 10}  (0s)
+Ridge                              CV finisher MAE 2.650  settings {'alpha': 300}  (0s)
+Gradient boosting (sklearn)        CV finisher MAE 2.358  settings {'depth': 3, 'n': 100, 'loss': 'absolute_error'}  (71s)
+Random forest                      CV finisher MAE 2.671  settings {'leaf': 30, 'mf': 0.6}  (65s)
+Extra trees                        CV finisher MAE 2.680  settings {'leaf': 30, 'mf': 0.6}  (22s)
+XGBoost                            CV finisher MAE 2.374  settings {'depth': 3, 'n': 200, 'obj': 'reg:absoluteerror'}  (11s)
+LightGBM                           CV finisher MAE 2.342  settings {'leaves': 4, 'n': 200, 'obj': 'l1'}  (6s)
+CatBoost                           CV finisher MAE 2.321  settings {'depth': 3, 'n': 300}  (31s)
+MLP (sklearn)                      CV finisher MAE 2.885  settings {'hidden': (64, 32), 'alpha': 1.0}  (36s)
+LambdaRank (LightGBM)              CV finisher MAE 2.807  settings {'leaves': 4, 'n': 200}  (4s)
+LSTM (PyTorch)                     CV finisher MAE 2.407  settings {'hid': 16, 'drop': 0.1, 'epochs': 25}  (157s)
+ensemble median3: ['catboost', 'lgbm', 'gbm']
+ensemble median5: ['catboost', 'lgbm', 'gbm', 'xgb', 'lstm']
+stack weights: {'bias': np.float64(0.055), 'ridge': np.float64(0.07), 'gbm': np.float64(0.09), 'extratrees': np.float64(0.201), 'catboost': np.float64(0.088), 'mlp': np.float64(0.002), 'lambdarank': np.float64(0.161), 'lstm': np.float64(0.275)}
+ensemble median3                   CV finisher MAE 2.328
+ensemble median5                   CV finisher MAE 2.322
+ensemble stack                     CV finisher MAE 2.342
+dnf     best classifier (2024 log loss): xgb 0.3263
+podium  best classifier (2024 log loss): xgb 0.2186
+top10   best classifier (2024 log loss): logit 0.3975
+Saved: model_candidates.csv, sweep_all_configs.csv, binary_metrics.csv, best_models.json
+
+======================================================================
+  RUNNING 07_ablation.py
+======================================================================
+
+=== B. ABLATION (ridge; val = fit 2014-23, test = fit 2014-24) ===
+                                experiment  n_features  val_mae  test_mae  val_mae_fin  test_mae_fin  test_spearman  test_podium_auc
+                                Full model          56   2.9244    3.2117       2.4831        2.6496         0.7679           0.9422
+                                 Grid only           1   3.1838    3.4883       2.8032        2.9949         0.7352           0.9302
+                       Known pre-race only           4   3.0660    3.4101       2.6895        2.9076         0.7388           0.9334
+            Known + ... + constructor form          11   2.9134    3.3584       2.4907        2.8392         0.7347           0.9343
+                 Known + ... + driver form          17   2.8888    3.2999       2.4615        2.7654         0.7503           0.9405
+                Known + ... + teammate gap          21   2.8825    3.2662       2.4554        2.7323         0.7584           0.9421
+                   Known + ... + racecraft          23   2.8987    3.2641       2.4752        2.7316         0.7606           0.9414
+                    Known + ... + DNF risk          26   2.8906    3.2582       2.4629        2.7190         0.7607           0.9411
+                     Known + ... + circuit          31   2.8952    3.2600       2.4669        2.7202         0.7604           0.9411
+             Known + ... + qualifying pace          38   2.8892    3.2529       2.4536        2.7070         0.7585           0.9414
+               Known + ... + practice pace          45   2.9195    3.1992       2.4795        2.6458         0.7651           0.9423
+              Known + ... + sprint weekend          52   2.9235    3.2068       2.4818        2.6516         0.7642           0.9428
+                 Full minus known pre-race          52   3.0555    3.3302       2.5982        2.7448         0.7539           0.9334
+               Full minus constructor form          49   2.9087    3.2011       2.4592        2.6218         0.7721           0.9425
+                    Full minus driver form          50   2.9276    3.2188       2.4850        2.6611         0.7655           0.9420
+                   Full minus teammate gap          52   2.9275    3.2487       2.4884        2.6890         0.7639           0.9404
+                      Full minus racecraft          54   2.9146    3.2147       2.4688        2.6521         0.7670           0.9424
+           Full minus history / cold start          52   2.9235    3.2068       2.4818        2.6516         0.7642           0.9428
+                       Full minus DNF risk          53   2.9316    3.2180       2.4925        2.6624         0.7713           0.9427
+                        Full minus circuit          51   2.9192    3.2110       2.4783        2.6503         0.7684           0.9420
+                Full minus qualifying pace          49   2.9288    3.2169       2.4886        2.6579         0.7651           0.9417
+                  Full minus practice pace          49   2.9030    3.2679       2.4645        2.7139         0.7625           0.9414
+                 Full minus sprint weekend          49   2.9206    3.2043       2.4815        2.6442         0.7691           0.9424
+               Full minus long-window form          48   2.9101    3.2073       2.4674        2.6412         0.7736           0.9434
+              Full minus short-window form          49   2.9265    3.2251       2.4817        2.6646         0.7653           0.9413
+             Full minus medium-window form          52   2.9282    3.2127       2.4866        2.6508         0.7677           0.9419
+   Known + plain 5-race means (unweighted)           6   2.8576    3.3212       2.4251        2.7842         0.7511           0.9404
+Known + weighted constructor & driver form          17   2.8888    3.2999       2.4615        2.7654         0.7503           0.9405
+saved figure ablation_mae.png
+
+=== B2. ABLATION, LightGBM L1, rolling validation 2019-2024 (finisher MAE) ===
+                             experiment  n_features  cv_mae_fin  mae_2019  mae_2020  mae_2021  mae_2022  mae_2023  mae_2024
+                             Full model          56      2.3605    2.3735    2.5586    2.3131    2.3314    2.3999    2.1863
+               Full minus practice pace          49      2.3856    2.4503    2.6635    2.2883    2.3342    2.4405    2.1369
+              Full minus sprint weekend          49      2.3551    2.3735    2.5586    2.3131    2.3103    2.3956    2.1792
+         Full minus practice and sprint          42      2.3906    2.4503    2.6635    2.2883    2.3436    2.4500    2.1482
+             Full minus qualifying pace          49      2.3576    2.3688    2.5431    2.3025    2.3006    2.4092    2.2213
+Full minus qualifying, practice, sprint          35      2.3995    2.4557    2.6848    2.3137    2.3116    2.4446    2.1866
+
+Share of LightGBM gain by feature group (fit 2014-2024):
+ known pre-race          0.392
+driver form             0.137
+constructor form        0.136
+qualifying pace         0.102
+practice pace           0.078
+teammate gap            0.046
+circuit                 0.039
+DNF risk                0.026
+racecraft               0.022
+history / cold start    0.021
+sprint weekend          0.003
+saved figure feature_group_importance.png
+
+======================================================================
+  RUNNING 08_extra_experiments.py
+======================================================================
+  main model features    FEATURES (56)              LightGBM  2.3342
+  A field position       + percentile ranks         LightGBM  2.3387
+  A field position       + difference to median     LightGBM  2.3428
+  A field position       + both                     LightGBM  2.3423
+  B wet proxy            + wet_q, wet_fp, q_vs_fp   LightGBM  2.3325
+  C recency weights      rho = 0.9                  LightGBM  2.3384
+  C recency weights      rho = 0.8                  LightGBM  2.3417
+  C recency weights      rho = 0.7                  LightGBM  2.3455
+  D seeds                1 seed(s) (default is 3)   LightGBM  2.3421
+  D seeds                5 seed(s) (default is 3)   LightGBM  2.3341
+  main model features    FEATURES (56)              CatBoost  2.3183
+  A field position       + percentile ranks         CatBoost  2.3352
+  A field position       + difference to median     CatBoost  2.3342
+  A field position       + both                     CatBoost  2.3349
+  B wet proxy            + wet_q, wet_fp, q_vs_fp   CatBoost  2.3190
+  C recency weights      rho = 0.9                  CatBoost  2.3214
+  C recency weights      rho = 0.8                  CatBoost  2.3237
+  C recency weights      rho = 0.7                  CatBoost  2.3302
+  D seeds                1 seed(s) (default is 3)   CatBoost  2.3211
+  D seeds                5 seed(s) (default is 3)   CatBoost  2.3196
+  C recency weights      rho = 1.0                  XGBoost   2.3758
+  C recency weights      rho = 0.9                  XGBoost   2.3883
+  C recency weights      rho = 0.8                  XGBoost   2.3997
+  C recency weights      rho = 0.7                  XGBoost   2.4155
+  E calibration          none (2020-24)             CatBoost  2.3196
+  E calibration          binned-median map (2020-24) CatBoost  2.4025
+  F grid anchor          none                       CatBoost  2.3077
+  F grid anchor          K = 3, w1 = 0.5 (in-sample) CatBoost  2.3005
+  F grid anchor          K = 8, w1 = 0.7 (in-sample) CatBoost  2.2880
+  F grid anchor          K = 12, w1 = 0.5 (in-sample) CatBoost  2.2876
+
+Saved C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables\extra_experiments.csv
+
+======================================================================
+  RUNNING 09_headline.py
+======================================================================
+Objective: Minimise average error
+
+Rolling validation 2019-2024 (mean over seasons; objective = average error (MAE)):
+  finish = grid                MAE 3.009 | exact hits per race 2.87
+  median5_anch                 MAE 2.305 | exact hits per race 2.96   <- HEADLINE
+  median3_anch                 MAE 2.314 | exact hits per race 2.96
+  catboost_anch                MAE 2.314 | exact hits per race 2.96
+  stack_anch                   MAE 2.316 | exact hits per race 2.83
+  catboost                     MAE 2.321 | exact hits per race 2.84
+  median5                      MAE 2.322 | exact hits per race 2.72
+  lgbm_anch                    MAE 2.322 | exact hits per race 2.89
+  median3                      MAE 2.328 | exact hits per race 2.69
+
+Hindsight check (finishers only, per race; hindsight = headline order with the retirees removed, NOT a prediction):
+            split                    predictor  races  scored_per_race  mae_finishers  exact_hits  within1  within2
+rolling 2019-2024                finish = grid    128            17.53         2.9915       2.883    6.836    9.734
+rolling 2019-2024      headline (median5_anch)    128            17.53         2.2941       2.977    7.758   11.430
+rolling 2019-2024 hindsight (retirees removed)    128            17.53         2.2041       3.586    8.633   11.867
+        2025 test                finish = grid     24            17.67         2.8939       3.458    7.333   10.125
+        2025 test      headline (median5_anch)     24            17.67         2.2850       3.208    7.917   11.583
+        2025 test hindsight (retirees removed)     24            17.67         2.2642       4.250    9.000   11.458
+
+=== POSITION, 2024, last rolling fold ===
+                 mae_finishers  exact_hits_fin  within1_fin  within2_fin  spearman_per_race
+model                                                                                      
+pred_best               2.1412          3.5833       8.3750      12.2917             0.8207
+pred_median3            2.1472          3.3750       8.5833      12.2083             0.8197
+pred_median5            2.1493          3.5833       8.2083      12.3750             0.8225
+pred_gbm                2.1579          3.3750       8.3333      12.1250             0.8181
+pred_lgbm               2.1698          3.3750       8.5000      12.2500             0.8186
+pred_catboost           2.1768          3.4583       8.2917      12.2083             0.8128
+pred_xgb                2.1792          3.0000       8.1250      12.0833             0.8231
+pred_stack              2.1902          2.9167       8.1667      12.2083             0.8204
+pred_lstm               2.2761          2.5833       7.3333      11.7917             0.8112
+pred_ridge              2.4831          2.0833       6.2917      10.3750             0.8147
+pred_extratrees         2.4835          1.8333       6.0417      10.4583             0.8241
+pred_rf                 2.5155          2.0000       5.9583      10.2500             0.8190
+bl_grid                 2.5847          2.7917       7.4583      11.2500             0.7846
+pred_lambdarank         2.6357          2.4167       7.0000      10.5000             0.8146
+pred_mlp                2.7532          2.0000       5.8333       9.3750             0.7859
+pred_bias               2.7566          1.7500       5.6250       8.8750             0.7780
+
+=== POSITION, 2025 one-shot test ===
+                 mae_finishers  exact_hits_fin  within1_fin  within2_fin  spearman_per_race
+model                                                                                      
+pred_best               2.2850          3.2083       7.9167      11.5833             0.7716
+pred_lgbm               2.3237          2.8333       7.7083      11.6250             0.7758
+pred_median3            2.3424          2.6667       7.9583      11.5000             0.7666
+pred_catboost           2.3630          2.7917       8.2083      11.3333             0.7675
+pred_median5            2.3753          2.5000       7.3750      11.5417             0.7673
+pred_stack              2.3910          2.6250       7.1667      11.4167             0.7725
+pred_gbm                2.4241          2.2500       7.4167      11.1667             0.7651
+pred_xgb                2.4342          2.2083       7.0417      11.2917             0.7658
+pred_lstm               2.4605          2.7500       7.1250      10.8333             0.7682
+pred_ridge              2.6496          2.0833       5.3750       9.5417             0.7679
+pred_extratrees         2.7285          1.7500       5.6667       9.2083             0.7625
+pred_lambdarank         2.7382          3.2083       7.3333      10.3333             0.7674
+pred_rf                 2.7661          1.8333       5.4167       8.8750             0.7632
+bl_grid                 2.8939          3.4583       7.3333      10.1250             0.7352
+pred_bias               2.9647          1.6667       4.7500       7.9583             0.7283
+pred_mlp                3.0042          1.8750       4.8750       8.6250             0.7305
+
+Saved: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\predictions\model_predictions.csv and tables in C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables
+
+======================================================================
+  RUNNING 10_evaluate.py
+======================================================================
+
+=== A. BOOTSTRAP vs GRID BASELINE, VAL (races resampled with replacement) ===
+                                metric  difference  ci95_low  ci95_high  p_model_better  n_races
+   MAE all drivers (best model - grid)     -0.2162   -0.4578     0.0405          0.9500       24
+MAE finishers only (best model - grid)     -0.4434   -0.6924    -0.2069          1.0000       24
+ Spearman per race (best model - grid)      0.0126   -0.0288     0.0553          0.7205       24
+        Podium AUC (best model - grid)      0.0178   -0.0013     0.0428          0.9600       24
+        Top-10 AUC (best model - grid)      0.0195   -0.0062     0.0446          0.9200       24
+   Podium AUC (best classifier - grid)      0.0215   -0.0002     0.0521          0.9717       24
+   Top-10 AUC (best classifier - grid)      0.0194   -0.0078     0.0452          0.9417       24
+
+=== A. BOOTSTRAP vs GRID BASELINE, TEST (races resampled with replacement) ===
+                                metric  difference  ci95_low  ci95_high  p_model_better  n_races
+   MAE all drivers (best model - grid)     -0.4074   -0.6018    -0.2065          1.0000       24
+MAE finishers only (best model - grid)     -0.6089   -0.8458    -0.3668          1.0000       24
+ Spearman per race (best model - grid)      0.0319    0.0004     0.0620          0.9775       24
+        Podium AUC (best model - grid)      0.0200    0.0016     0.0443          0.9833       24
+        Top-10 AUC (best model - grid)      0.0189   -0.0010     0.0393          0.9633       24
+   Podium AUC (best classifier - grid)      0.0206   -0.0062     0.0520          0.9367       24
+   Top-10 AUC (best classifier - grid)      0.0133   -0.0078     0.0328          0.9050       24
+
+=== C. ERROR ANALYSIS, 2025 TEST (MAE; improvement = grid - best model, positive = model better) ===
+
+-- by outcome
+            n  mae_grid  mae_best  improvement
+outcome                                       
+DNF        56     6.732     7.851       -1.119
+finished  424     2.894     2.285        0.609
+
+-- by grid bucket
+               n  mae_grid  mae_best  improvement
+grid_bucket                                      
+1-3           70     1.271     1.283       -0.012
+4-10         150     2.233     2.191        0.042
+11-20        204     3.936     2.698        1.238
+
+-- by season phase
+                n  mae_grid  mae_best  improvement
+season_phase                                      
+rounds 1-5     86     2.651     2.011        0.640
+rounds 6-12   118     2.924     2.395        0.529
+rounds 13+    220     2.973     2.333        0.640
+
+-- by driver status
+                             n  mae_grid  mae_best  improvement
+driver_status                                                  
+established with team      419     2.876     2.281        0.595
+first race with this team    5     4.400     2.611        1.789
+
+-- by weekend type
+                  n  mae_grid  mae_best  improvement
+weekend_type                                        
+normal weekend  318     2.862      2.30        0.562
+sprint weekend  106     2.991      2.24        0.751
+
+-- by team
+               n  mae_grid  mae_best  improvement
+team_key                                         
+alpine        42     2.690     2.033        0.657
+aston-martin  41     2.976     2.620        0.356
+ferrari       42     2.762     1.646        1.116
+haas          44     3.705     2.777        0.928
+mclaren       45     1.600     1.547        0.053
+mercedes      44     2.386     2.192        0.194
+racing-bulls  42     3.238     2.926        0.312
+red-bull      45     2.844     1.951        0.893
+sauber        39     3.769     3.141        0.628
+williams      40     3.125     2.136        0.989
+saved figure per_race_mae_test.png
+saved figure mae_by_team_test.png
+saved figure mae_by_grid_bucket_test.png
+saved figure pred_vs_actual_test.png
+
+=== D. PODIUM CLASSIFICATION (best classifier), precision / recall at probability thresholds ===
+  task split  threshold  predicted_positive  precision  recall
+podium   val        0.2                 136      0.500   0.944
+ top10   val        0.5                 230      0.848   0.812
+podium   val        0.3                 107      0.570   0.847
+ top10   val        0.6                 201      0.886   0.742
+podium   val        0.5                  67      0.687   0.639
+ top10   val        0.8                 145      0.931   0.562
+podium  test        0.2                 121      0.545   0.917
+ top10  test        0.5                 215      0.805   0.721
+podium  test        0.3                 104      0.625   0.903
+ top10  test        0.6                 181      0.845   0.638
+podium  test        0.5                  68      0.765   0.722
+ top10  test        0.8                 133      0.902   0.500
+saved figure podium_roc_test.png
+saved figure podium_calibration_test.png
+saved figure model_sweep.png
+
+=== E. DNF PREDICTION ===
+val: AUC 0.609 | base rate 0.100 | top-10% highest-risk rows: actual DNF rate 0.104, highest single probability 0.24
+test: AUC 0.617 | base rate 0.117 | top-10% highest-risk rows: actual DNF rate 0.208, highest single probability 0.24
+split  mean_pred  observed  n
+  val      0.093     0.031 96
+  val      0.121     0.094 96
+  val      0.139     0.105 95
+  val      0.151     0.156 96
+  val      0.177     0.115 96
+ test      0.081     0.052 96
+ test      0.106     0.115 96
+ test      0.129     0.073 96
+ test      0.141     0.177 96
+ test      0.167     0.167 96
+saved figure dnf_roc_calibration_test.png
+
+DNF rate by team, 2025 (predicted vs observed):
+              predicted  observed   n
+team_key                             
+sauber            0.137     0.188  48
+williams          0.166     0.167  48
+aston-martin      0.135     0.146  48
+alpine            0.147     0.125  48
+ferrari           0.104     0.125  48
+racing-bulls      0.126     0.125  48
+haas              0.141     0.083  48
+mercedes          0.105     0.083  48
+mclaren           0.087     0.062  48
+red-bull          0.102     0.062  48
+
+Evaluation done. Tables: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables | Figures: C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\figures
+
+=== F. EXACT POSITIONS (finishers only, mean per race) ===
+            split                    predictor  races  scored_per_race  exact  within1  within2  exact_share  mae_finishers
+rolling 2019-2024                finish = grid    128             17.5  2.883    6.836    9.734        0.164          2.992
+rolling 2019-2024               headline model    128             17.5  2.977    7.758   11.430        0.170          2.294
+rolling 2019-2024 hindsight (retirees removed)    128             17.5  3.586    8.633   11.867        0.205          2.204
+        2025 test                finish = grid     24             17.7  3.458    7.333   10.125        0.196          2.894
+        2025 test               headline model     24             17.7  3.208    7.917   11.583        0.182          2.285
+        2025 test hindsight (retirees removed)     24             17.7  4.250    9.000   11.458        0.241          2.264
+
+Bootstrap over races (model - grid):
+            split                                metric  difference  ci95_low  ci95_high  p_model_better
+rolling 2019-2024    exact hits per race (model - grid)       0.094    -0.188      0.391           0.737
+rolling 2019-2024 within 1 hits per race (model - grid)       0.922     0.515      1.328           1.000
+rolling 2019-2024 within 2 hits per race (model - grid)       1.695     1.281      2.117           1.000
+        2025 test    exact hits per race (model - grid)      -0.250    -1.083      0.458           0.249
+        2025 test within 1 hits per race (model - grid)       0.583    -0.417      1.542           0.867
+        2025 test within 2 hits per race (model - grid)       1.458     0.458      2.375           0.999
+saved figure exact_hits_test.png
+
+======================================================================
+  RUNNING 11_build_website.py
+======================================================================
+Consistency check passed: website season finisher MAEs match position_metrics.csv
+Wrote C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\website\index.html (105 KB). Double-click it to open.
+
+======================================================================
+  RUNNING 11_class_models.py
+======================================================================
+Bias model (driver + team + circuit)     CV finisher MAE 2.852 | 2025 2.965 | {'alpha': 10}
+Latent factors (driver x circuit)        CV finisher MAE 3.074 | 2025 2.916 | {'k': 2, 'reg': 0.01}
+Factorization machine                    CV finisher MAE 2.936 | 2025 2.975 | {'k': 2, 'reg': 0.01}
+kNN collaborative (driver-driver)        CV finisher MAE 2.964 | 2025 2.938 | {'k': 5, 'lam': 5.0}
+SVD (matrix completion)                  CV finisher MAE 2.879 | 2025 2.910 | {'k': 1}
+
+                                model  cv_mae_fin  mae_2019  mae_2020  mae_2021  mae_2022  mae_2023  mae_2024  test_mae_fin
+                       Finish = grid      3.0086    2.9543    3.1847    2.8231    3.2340    3.2706    2.5847        2.8939
+Bias model (driver + team + circuit)      2.8521    2.8018    3.0855    2.8025    2.8450    2.8212    2.7566        2.9647
+   Latent factors (driver x circuit)      3.0741    3.0365    3.2689    3.1587    3.0847    3.1021    2.7935        2.9162
+               Factorization machine      2.9360    2.8363    3.2343    3.0001    2.9217    2.8662    2.7573        2.9749
+   kNN collaborative (driver-driver)      2.9636    2.9304    3.0324    2.9388    3.0653    3.0962    2.7186        2.9379
+             SVD (matrix completion)      2.8790    2.8053    2.9704    3.0102    2.9283    2.8846    2.6751        2.9099
+Saved C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables\class_models.csv
+
+======================================================================
+  RUNNING 12_build_website.py
+======================================================================
+Consistency check passed: website season finisher MAEs match position_metrics.csv
+Wrote C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\website\index.html (117 KB). Double-click it to open.
+
+======================================================================
+  RUNNING 11_class_models.py
+======================================================================
+Bias model (driver + team + circuit)     CV finisher MAE 2.852 | 2025 2.965 | {'alpha': 10}
+Latent factors (driver x circuit)        CV finisher MAE 3.074 | 2025 2.916 | {'k': 2, 'reg': 0.01}
+Factorization machine                    CV finisher MAE 2.936 | 2025 2.975 | {'k': 2, 'reg': 0.01}
+kNN collaborative (driver-driver)        CV finisher MAE 2.964 | 2025 2.938 | {'k': 5, 'lam': 5.0}
+SVD (matrix completion)                  CV finisher MAE 2.879 | 2025 2.910 | {'k': 1}
+
+                                model  cv_mae_fin  mae_2019  mae_2020  mae_2021  mae_2022  mae_2023  mae_2024  test_mae_fin
+                       Finish = grid      3.0086    2.9543    3.1847    2.8231    3.2340    3.2706    2.5847        2.8939
+Bias model (driver + team + circuit)      2.8521    2.8018    3.0855    2.8025    2.8450    2.8212    2.7566        2.9647
+   Latent factors (driver x circuit)      3.0741    3.0365    3.2689    3.1587    3.0847    3.1021    2.7935        2.9162
+               Factorization machine      2.9360    2.8363    3.2343    3.0001    2.9217    2.8662    2.7573        2.9749
+   kNN collaborative (driver-driver)      2.9636    2.9304    3.0324    2.9388    3.0653    3.0962    2.7186        2.9379
+             SVD (matrix completion)      2.8790    2.8053    2.9704    3.0102    2.9283    2.8846    2.6751        2.9099
+Saved C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\tables\class_models.csv
+
+======================================================================
+  RUNNING 12_build_website.py
+======================================================================
+Consistency check passed: website season finisher MAEs match position_metrics.csv
+Wrote C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\website\index.html (163 KB). Double-click it to open.
+
+======================================================================
+  RUNNING 12_build_website.py
+======================================================================
+Consistency check passed: website season finisher MAEs match position_metrics.csv
+Wrote C:\Users\shubh\Desktop\Hard disk\College(PG)\Academics at UCSD\Y2Q1\CSE 258 - Recommender Systems\Project\Assignment 2\Output\website\index.html (164 KB). Double-click it to open.

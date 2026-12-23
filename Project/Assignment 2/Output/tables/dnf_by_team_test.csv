@@ -1,0 +1,11 @@
+team_key,predicted,observed,n
+sauber,0.137,0.188,48
+williams,0.166,0.167,48
+aston-martin,0.135,0.146,48
+alpine,0.147,0.125,48
+ferrari,0.104,0.125,48
+racing-bulls,0.126,0.125,48
+haas,0.141,0.083,48
+mercedes,0.105,0.083,48
+mclaren,0.087,0.062,48
+red-bull,0.102,0.062,48

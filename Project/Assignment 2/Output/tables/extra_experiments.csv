@@ -1,0 +1,31 @@
+group,variant,model,cv_mae_fin
+main model features,FEATURES (56),LightGBM,2.3342
+A field position,+ percentile ranks,LightGBM,2.3387
+A field position,+ difference to median,LightGBM,2.3428
+A field position,+ both,LightGBM,2.3423
+B wet proxy,"+ wet_q, wet_fp, q_vs_fp",LightGBM,2.3325
+C recency weights,rho = 0.9,LightGBM,2.3384
+C recency weights,rho = 0.8,LightGBM,2.3417
+C recency weights,rho = 0.7,LightGBM,2.3455
+D seeds,1 seed(s) (default is 3),LightGBM,2.3421
+D seeds,5 seed(s) (default is 3),LightGBM,2.3341
+main model features,FEATURES (56),CatBoost,2.3183
+A field position,+ percentile ranks,CatBoost,2.3352
+A field position,+ difference to median,CatBoost,2.3342
+A field position,+ both,CatBoost,2.3349
+B wet proxy,"+ wet_q, wet_fp, q_vs_fp",CatBoost,2.319
+C recency weights,rho = 0.9,CatBoost,2.3214
+C recency weights,rho = 0.8,CatBoost,2.3237
+C recency weights,rho = 0.7,CatBoost,2.3302
+D seeds,1 seed(s) (default is 3),CatBoost,2.3211
+D seeds,5 seed(s) (default is 3),CatBoost,2.3196
+C recency weights,rho = 1.0,XGBoost,2.3758
+C recency weights,rho = 0.9,XGBoost,2.3883
+C recency weights,rho = 0.8,XGBoost,2.3997
+C recency weights,rho = 0.7,XGBoost,2.4155
+E calibration,none (2020-24),CatBoost,2.3196
+E calibration,binned-median map (2020-24),CatBoost,2.4025
+F grid anchor,none,CatBoost,2.3077
+F grid anchor,"K = 3, w1 = 0.5 (in-sample)",CatBoost,2.3005
+F grid anchor,"K = 8, w1 = 0.7 (in-sample)",CatBoost,2.288
+F grid anchor,"K = 12, w1 = 0.5 (in-sample)",CatBoost,2.2876

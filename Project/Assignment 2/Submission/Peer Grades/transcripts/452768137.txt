@@ -1,0 +1,280 @@
+[00:00] All right, welcome to our presentation about ensambling SPMC and SASRec, a mix between hot
+[00:06] and cold performance. Okay, so let's get started. So what is the predictive task that we're trying to
+[00:13] do? We're trying to build a ranker that will rank items that a user interacted with higher than the
+[00:18] ones that they didn't interact with, and in particular we're trying to predict what the next
+[00:21] item a user will interact with is. And so we'll give the model a positive interaction and a
+[00:29] negative interaction and has to guess which one is the positive one we assume that in addition to our
+[00:34] user item interaction data we also have some user user relationship data like a friends list or a
+[00:39] trust network we are basing this off of spmc socially where personalized market change for
+[00:45] as far as sequential recommendation by kai et al professor mccauley was on this paper as well
+[00:52] and this paper was concerned with this cold start problem quite a bit and so we will also split
+[00:57] performance based on cold and hot items and see how our record does this of course begs the
+[01:03] question what is a hot item any item that has that the model has interacted with in its training data
+[01:08] is a hot item and then of course cold items are the things that aren't in the training data
+[01:13] and we define these the same way that the authors did so how will we evaluate our models primarily
+[01:20] through AUC, area on the curve. We will also use HR at 10, which is hit rate at 10, and NDCG,
+[01:29] we'll see the abbreviation later, but these are, hit rate is how often you guess that an item is
+[01:36] in the top 10 correctly, and NDCG weights it slightly based on rank. We will only use users
+[01:45] that have at least five rated items otherwise the task will sound effectively guessing um and then
+[01:51] as we'll describe later a user's last rating becomes part of the test set second to last
+[01:56] rating because part of the validation set and then the rest of the end become part of the training
+[02:01] and we do this for different number of last tasks so what are our baselines and again we'll get into
+[02:08] more details later we have a couple of reasonable baselines that we think could do well or that
+[02:12] we'd like to compare against first is popularity based ranking and then inverse popularity based
+[02:17] ranking and popularity based ranking basically chooses the more popular item as that's the one
+[02:22] we think is positive and that should do better on hotter items inverse popularity based ranking
+[02:26] says whichever item i've seen less of i'm going to guess and it'll do better on colder items
+[02:31] then we have bpr mf fpmc these are basic models that we learn in class and then spmc of course
+[02:37] which is the paper we're comparing against. So prior work, what did they do in Chi et al?
+[02:42] They wanted to use social connections to enhance the FPMC model,
+[02:47] and hopefully this would solve the cold start problem, right? The idea is if you
+[02:51] know that someone else has raided an item or something like this
+[02:56] that you are trusting, then perhaps we could gain some information from that.
+[03:01] And the opinions dataset actually contains a lot of uses and items without interactions,
+[03:05] so maybe this could be a reasonable thing to do but what it turns out is that they also sacrifice
+[03:11] some performance on the hotter items and so we think that we could improve this by ensembling
+[03:16] with a model that's better at prediction and then here you can see the formula they use this
+[03:21] these user preferences sequential dynamics and this bias they're all part of the fbmc model
+[03:25] but then we have this socio-temporal dynamics part that kind of encompasses the user social relations
+[03:32] and so what we did is we reproduced the results showing that their model does indeed work but we
+[03:40] will show that our model achieves a higher AUC and also HR at 10 and NDCG at 10 and these were
+[03:48] part of the SASROC paper which is why we included them. Okay so what's the data set? The opinions
+[03:53] data set found on Professor McCauley's website this is the one used by SPMC and as mentioned
+[03:59] before it has a lot of cold start data um and so this is why sbmc was used on it um opinions is a
+[04:08] consumer product review website where you can get reviews of products and then you can also leave
+[04:13] comments and give a rating um and there's also this concept of trust meaning that you can trust
+[04:18] another user and you think oh you know this other user had a lot of good reviews i believe that what
+[04:22] their rating is good and this trust system might give us some insights into
+[04:29] what items another user might you know rate next or use next and more formally
+[04:37] our view is some information unique to each user item pair containing the
+[04:41] following you have some data here and then a trust edge is a pair of users
+[04:47] indicating that user U trusts user B and then how different models use these is
+[04:52] is up to the model's discretion so this is the stats of the number of data points that we have
+[04:59] after cleaning up a little bit of data this is not total cleanup this is after removing
+[05:04] malformed data so you see there's 100 almost 200 000 reviews there's 120 000 users that means that
+[05:10] most users only reviewed something once um there's a lot of items how there's about three users per
+[05:16] item. You can see the date range here. We also have a lot of edges, user edges, trust edges,
+[05:24] about six times as many as the number of users. And so this is why we might think that we could
+[05:30] gain some insight from this. But then we also have to clean up the data a little bit, right?
+[05:36] So we do some basic cleanup process, right?
+[05:44] We also have to do tie breaks for the times or the days.
+[05:50] We are doing sequential recommendation here
+[05:52] and so we need to know which item
+[05:54] was raided before the next.
+[05:55] However, there are some days,
+[05:57] or rather the times are given only precisely the date
+[06:00] and so we have to choose an ordering
+[06:01] and we do that by the dataset file.
+[06:03] The biggest thing here is that we discard users
+[06:06] with less than five reuse.
+[06:09] And as we've seen the succeeding analysis,
+[06:12] this is fine, and it is in fact what Kai et al did,
+[06:16] but this removes quite a bit of the data.
+[06:20] Then we have our train validation test split.
+[06:22] We went over this a little bit earlier,
+[06:24] but more formally, if a user has reviewed
+[06:26] some n items in chronological order,
+[06:29] then we keep the training data for the first n minus two,
+[06:33] Then we put the n minus first one into validation,
+[06:36] and then the nth one in test.
+[06:38] And this ensures that there's no data contamination.
+[06:41] And then of course we remove the users
+[06:43] with less than five reviews.
+[06:44] So this always will work.
+[06:47] And so a big step of analysis here
+[06:49] is that most users are actually dropped.
+[06:51] Most users have less than five reviews.
+[06:53] As you can see in this big graph,
+[06:55] most users have, in fact 76% of users have only one review.
+[06:59] And we see that the amount of unique users
+[07:02] drops on to 5,000 in the end.
+[07:05] However, the number of interactions
+[07:06] doesn't drop quite as drastically, actually.
+[07:09] It drops about a quarter of what it was.
+[07:11] And so this is still enough for us to do some investigation.
+[07:15] And it is, I think, a valuable sacrifice
+[07:17] to make because viewing or predicting
+[07:20] on users that have almost no data
+[07:23] effectively turns into guessing.
+[07:26] OK.
+[07:28] And the cold items remain.
+[07:29] And so that's important because what we wanted to investigate
+[07:32] was cold item performance.
+[07:35] And in fact, 69% of all items only have one review.
+[07:37] And if that's the final review, if that's in the test set,
+[07:42] then that is a cold item.
+[07:45] And it doesn't mean that there are still popular items.
+[07:47] The top 1% are 10% of reviews.
+[07:49] The top 10% are 36% of reviews.
+[07:52] But still, 48% of items are unseen in training.
+[07:55] So about half of our test set is cold.
+[07:59] And that's significant.
+[08:01] We also notice in our analysis here
+[08:03] that actually the web of trust is pretty sparse.
+[08:07] 62% of users don't trust any other users,
+[08:10] that is any other users that were not filtered out.
+[08:14] And again, we do the same filtering that Kaida all do.
+[08:17] So this is true for their paper as well.
+[08:19] And so we predict that actually SPMC
+[08:21] will not use the source load data that much
+[08:25] because it is fairly sparse.
+[08:28] Then we also have a popularity baseline.
+[08:31] This effectively gives us what we would predict a random guessing popularity guessing to do
+[08:39] So that is nice
+[08:42] So what is our model, right? So we have our input
+[08:46] That is the event history for the user
+[08:49] The previous item or sequence of items and the front context and this depends on the model heavily, right?
+[08:55] Each different model would use a different set of inputs. The output is consistent
+[08:59] it's ranking predictions of items
+[09:01] that the user has not interacted with.
+[09:03] And then the objective, of course,
+[09:05] is to predict the item that the user has reviewed,
+[09:07] kind of like assignment one.
+[09:11] So here are the models we use for the task.
+[09:13] So we have some very clear baselines,
+[09:15] popularity, inverse popularity.
+[09:18] Then we have some factorization models.
+[09:19] We have BPRMF,
+[09:20] which is Bayesian Personalized Ranking Matrix Factorization.
+[09:24] This only uses long-term user preferences.
+[09:26] It doesn't use the sequential history.
+[09:28] We have FPMC. This factorizes something, markup chain. Items are scored on a long-term user preference, same as BPRMF, but we also have the last item that the user interacted with.
+[09:41] That's the markup chain part. And then we have SPMC. We now have social factors, as we also have the trusted edges.
+[09:51] Then the model that we're adding on here is SASREC. It's a transformer-based model.
+[09:55] It applies self-attention over users' prior items to make a sequence representation,
+[09:59] which is then used to score an item with the dot product with the items learned embedding.
+[10:04] And so this is a little bit novel compared to the other models.
+[10:08] It uses the entire history that the user has interacted with,
+[10:13] which means it should hopefully do better, at least on hot items.
+[10:17] And then finally we ensemble SASREC and SPMC, which we discovered was a good thing we could do
+[10:25] at the very end. Okay and here we have an image of SASREC's architecture. This is from their paper.
+[10:30] You can see we have some embedding, we apply some self-attention, then we have some
+[10:34] linear layers here. And it takes the sequence of items and then predicts the next one. And you have
+[10:41] computer predict mouse mouse predict printer printer predict paper i suppose okay um and so
+[10:49] here's some advantage and disadvantages of the factorization models bprmc and fpmc
+[10:54] they're efficient right they have fewer parameters um and they can also take into account a shallower
+[11:00] user user history but then longer histories and dependencies aren't really factored in
+[11:04] and so that means that they can do worse on hotter items um spmc can take into account social and
+[11:09] temporal factors but it can be expensive because it has more parameters right and also some complex
+[11:16] grading calculations and based on what we see later the social term doesn't really pay off
+[11:22] um and so it might be wasted effort then we have sas rec right it has the advantage that it's able
+[11:29] to model really complex relationships right um through the history but it does have a disadvantage
+[11:36] it's really expensive actually most of our training um was for sasrack it's like more
+[11:43] than 90 of our training time was for sasrack um and then also it feels on cold items right because
+[11:49] an item that doesn't really have a representation for you don't really have a training history
+[11:53] um and then some users also have very few items um making their prediction harder um and then we
+[12:01] We have ensembling, right?
+[12:03] We discovered that SASREC performs better on warm items,
+[12:06] SPMC performs better on colder items,
+[12:08] and so ensembling them should make it better on average.
+[12:12] They should be able to cover up each other's flaws
+[12:14] in a sense.
+[12:15] There's some disadvantages, right?
+[12:17] The coefficients are the same.
+[12:19] Like we set them, we choose the best coefficient,
+[12:21] and then we fix that.
+[12:25] And then both of the models have to be trained now,
+[12:29] that's a little bit more expensive, and so perhaps it's not worth the cost, right?
+[12:33] Okay, so evaluation. Our primary metric is AUC, area under the curve. You can see
+[12:40] here how it's defined from chi et al. It's a good way of measuring the
+[12:45] distinctions between positives and negatives across classification
+[12:49] thresholds, right? Precision, how sure you are that you're correct. It's also what
+[12:55] Kite all used and so using it makes it more comparable and actually a note
+[13:01] here is that the different training objectives for different models is
+[13:05] different here the BPRMF, FPMC and SPMC all use this you know BPR objective
+[13:12] where you take the natural log of their scoring functions and take their
+[13:15] difference and this kind of creates an anti-symmetric ranking kind of thing but
+[13:21] Then SASREC does cross-entropy instead on the predicted items,
+[13:26] and so the two aren't directly comparable apples to apples,
+[13:29] and using AUC makes it comparable.
+[13:32] Also, AUC is not differentiable, right?
+[13:34] So we can't directly train them on that.
+[13:36] We also have these secondary metrics.
+[13:38] We have HR at 10 and NDCG at 10.
+[13:40] These are taken from the SASREC paper, and they're useful metrics.
+[13:43] And in fact, maybe they're even more insightful than AUC
+[13:46] because they tell us how well a model would do in the real world.
+[13:50] you would want a model to put the good items in the top 10 recommended and you
+[13:55] want that to put the bad items not in top 10 right okay so this is how the
+[14:01] baselines did and we put the full table in the notebook that you can be
+[14:08] following alongside so we have our basic popularity ranking you see it actually
+[14:12] that's quite poorly and AUC and then it does a little bit better in hit rate and
+[14:17] and ndcg then we have inverse popularity ranking right predicting the least popular first that's
+[14:23] better in aoc a little bit worse well actually quite a lot worse at hit rate and ndcg
+[14:28] um right and this is the hot cold imbalance that we did um or that we noticed in the data set right
+[14:34] and it makes sense that if there's a lot of cold items predicting the popular item will make you
+[14:41] worse than random guessing at predicting which one will be next but it will give you a better
+[14:45] hit rate in the top 10. We also have BBRMF and FBMC. These numbers are here. I guess it turns
+[14:51] out that BBRMF does better in this particular task. And then we also have SBMC, and it does
+[14:59] quite well. It's a difficult task, right? So this AOC is not too bad. Something interesting to
+[15:06] notice here is that actually having a longer history degrades the performance, which is
+[15:10] somewhat unexpected um but we'll dive into that a little bit later okay and then so we get to
+[15:16] sasrec right um and professor magali has explained that this is supposed to be a good model um and it
+[15:22] performs well all things considered but it actually doesn't beat out sbmc you see here 0.52
+[15:27] previously we had 0.59 even when we have the entire training history we get 0.57 compared to
+[15:32] 0.58 right um and it does a little bit better you know on the hit rate and ndcg at least when you
+[15:39] have all the history but it's overall a little bit worse right um we we see that there are some
+[15:46] promising signs um it does learn as we have more data um and as mentioned hit rate and ndcg it does
+[15:54] better at ultimately um but this is not like as good as we would have wanted it right um so we
+[16:01] were confused why that was happening um and this is when we discovered the the hot cold data split
+[16:07] which shows us a problem.
+[16:09] And so something to note before we even mention this
+[16:12] is given, like predicting the next item,
+[16:17] you can't really know whether it will be hot or cold, right?
+[16:20] If we knew that, then we could simply say
+[16:22] for the hot items, we'll use SASREC.
+[16:23] For the cold items, we'll use SPMC.
+[16:26] But we can't really do that
+[16:27] because we don't know whether the next item
+[16:29] will be hot or cold.
+[16:31] And with that caveat in mind,
+[16:32] we noticed that SASREC gets very good results on hot data,
+[16:35] whereas SPMC gets effectively random guessing on hot data.
+[16:40] Contrastingly, SASREC does pretty poorly on cool data, as expected,
+[16:44] and SPMC does very well on cool data.
+[16:47] And so in conclusion, we realized that if we could ensemble the two models,
+[16:52] maybe we could find a good middle ground.
+[16:55] And so that's what we did.
+[16:56] We ensemble the two.
+[16:58] We chose a weight for each history horizon length, whatever n we chose,
+[17:03] and then we blended between the two.
+[17:05] And then a note here is that for n equals 5, it's actually best to just use the SPMC model.
+[17:11] So
+[17:12] this model ends up with a 0.6179 AUC when you have the entire history.
+[17:17] And you can see that here we achieve 0.57, here we achieve 0.58, and so clearly we do something good here.
+[17:25] We also have achieved higher hit rate and achieved higher ndCG.
+[17:30] Now we're going to get into a slight sidebar, and that is the fact that the social factor
+[17:36] of SPMC doesn't really seem to be helping.
+[17:40] What you notice here is this is the training curve for SPMC, and you notice that it stops
+[17:44] on a really early epoch, and that is because as it trains, the loss on the cold data gets
+[17:56] worse.
+[17:57] It gets worse at the cold data, and it gets better at the hot data.
+[17:59] But it turns out that simply choosing an earlier point where it's better at the cold data
+[18:03] is better.
+[18:05] And what we found actually is that if we remove the social component of SPMC, we got like
+[18:09] a 0.01 increase in AUC.
+[18:14] And really what it boiled down to is that the initialization that they used for SPMC
+[18:20] was different than the ones for FPMC.
+[18:22] And so it does better on cold items because the initialization preferred cold items.
+[18:28] training it for longer somehow remove this disadvantage or disadvantage um and so this is
+[18:35] like a slight side tangent but um it shows why maybe the social factor isn't quite as good okay
+[18:41] so here's our final evaluation comparisons you can see the best is sbmc plus sas rec ensemble
+[18:50] um in our report outperforms everything and here in fact you can see the no social
+[18:54] does a little bit better than with social factor um the hit rate and the ndcg they're a little bit
+[19:02] more complicated you can see actually popularity does very well on this and this is perhaps
+[19:07] expected right if you choose the most popular items odds are they'll be within someone's top
+[19:11] 10 right um but even then spmc and sastrek ensemble it does quite well in fact beating it
+[19:16] when we have all the training data and then we also see on ndcg it actually does even better
+[19:22] right and this is because the ranking position matters in this case um yep and then here we
+[19:30] also have a comparison for hot versus cold i think the most interesting thing to notice here is
+[19:35] popularity is guessing the most popular item does really well on warm items but horrendously on
+[19:40] cold items right um and inversely guessing the least frequent items does really well on cold
+[19:45] items but really poorly on warm items um and this kind of provides some upper and lower bounds of
+[19:50] we can achieve and then you can see that sbmc does poorly on warm items but well on cold items
+[19:59] contrastingly sasrec does pretty well on warm items but not that great on cold items
+[20:04] and then we have our ensemble which does in between them both but overall is better
+[20:10] so yeah so in this project we've shown that blending a model that performs better on cold
+[20:13] data and a model that performs better on warm data creates a good middle ground where
+[20:16] there's a lot of so this is for data sets where there's a lot of cold ions
+[20:21] to classify right and here you have a final graph where they are the three
+[20:26] models themselves are split out but yeah thank you for listening to our presentation

@@ -1,0 +1,7 @@
+split,metric,difference,ci95_low,ci95_high,p_model_better
+rolling 2019-2024,exact hits per race (model - grid),0.094,-0.188,0.391,0.737
+rolling 2019-2024,within 1 hits per race (model - grid),0.922,0.515,1.328,1.0
+rolling 2019-2024,within 2 hits per race (model - grid),1.695,1.281,2.117,1.0
+2025 test,exact hits per race (model - grid),-0.25,-1.083,0.458,0.249
+2025 test,within 1 hits per race (model - grid),0.583,-0.417,1.542,0.867
+2025 test,within 2 hits per race (model - grid),1.458,0.458,2.375,0.999

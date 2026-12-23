@@ -1,0 +1,4 @@
+season_phase,n,mae_grid,mae_best,improvement
+rounds 1-5,86,2.651,2.011,0.64
+rounds 6-12,118,2.924,2.395,0.529
+rounds 13+,220,2.973,2.333,0.64

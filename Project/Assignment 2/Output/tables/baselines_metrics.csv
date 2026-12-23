@@ -1,0 +1,9 @@
+model,description,split,mae_all,mae_finishers,exact_hits_fin,within1_fin,within2_fin,spearman_pooled,spearman_per_race,podium_auc,podium_hit_rate_top3,top10_auc,top10_hit_rate_top10
+const_mid,Constant mid-field,val,4.9906,4.616,,,,,,,,,
+bl_grid,Finish = grid,val,2.8977,2.5847,2.7917,7.4583,11.25,0.7311,0.7846,0.9206,0.6667,0.8888,0.8375
+bl_drv5,Driver 5-race avg,val,3.3876,2.9529,1.625,5.75,8.8333,0.6441,0.7314,0.873,0.4861,0.8503,0.7667
+bl_con5,Constructor 5-race avg,val,3.385,2.9232,1.625,5.5,8.7917,0.625,0.7364,0.8871,0.6389,0.8398,0.7833
+const_mid,Constant mid-field,test,5.0,4.5708,,,,,,,,,
+bl_grid,Finish = grid,test,3.3417,2.8939,3.4583,7.3333,10.125,0.6565,0.7352,0.9302,0.75,0.8359,0.7792
+bl_drv5,Driver 5-race avg,test,3.855,3.3085,1.7083,4.9167,8.25,0.5098,0.6306,0.8981,0.5972,0.7594,0.6792
+bl_con5,Constructor 5-race avg,test,3.9888,3.4882,1.7917,4.6667,7.875,0.4947,0.5835,0.8722,0.5556,0.7457,0.6917

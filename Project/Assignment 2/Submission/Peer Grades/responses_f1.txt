@@ -1,0 +1,9 @@
+{
+  "submission_452783751":
+    [(5, "Very clear task with a strong, simple baseline to beat (finish = grid), and a well justified time-based protocol: six rolling validation seasons, then a single pass on 2025. Retirements are scored separately so crashes cannot distort the position metric, and pit-lane starters and feature leakage are handled explicitly."),
+     (5, "Great data section: the choice of F1DB is well motivated (versioned, open, consistent IDs), and starting training in 2014 is justified by the drop in retirements from about 40% to 12%. The EDA on grid vs finish, team vs driver persistence, teammate gaps and form windows feeds directly into the features, and filling missing qualifying instead of dropping rows is a thoughtful choice."),
+     (4, "Wide comparison of model families plus all five course models as baselines, with clear reasoning about trade-offs and an absolute-error loss that matches the metric. The grid anchoring and median ensemble are smart ideas, though most training and feature code lives in external scripts, so the walkthrough only covers the anchor and kNN code."),
+     (5, "Excellent evaluation: a bootstrap over races shows a 0.61 place gain with an interval that excludes zero, the model beats the grid in every validation season, and the results are broken down by grid position. Null results (exact hits, retirements at AUC 0.62, course models not beating the grid) are reported honestly, and the race-by-race website is a great extra."),
+     (4, "Relevant related work on team vs driver effects, the grid as the strongest factor and qualifying's predictive power, with each source tied back to your results. Most comparisons are qualitative, and the one numeric comparison is to a non-peer-reviewed course project.")],
+  "ranking": ["submission_452783751"]
+}

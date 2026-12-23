@@ -1,43 +1,76 @@
 reason_retired,count
-Collision,38
-Collision damage,34
-Accident,27
-Engine,21
-Hydraulics,10
-Gearbox,8
+Collision,142
+Collision damage,85
+Accident,73
+Engine,52
+Brakes,47
+Power unit,40
+Gearbox,36
+Suspension,25
+Electrical,24
+Hydraulics,23
+Oil leak,18
+Overheating,12
+Power loss,11
+Spun off,10
+Wheel,10
+Turbo,9
+Exhaust,9
+Water leak,8
 Undertray,8
-Brakes,7
-Power unit,6
+Water pressure,6
+Withdrew,6
 Illegal skid block wear,6
-Overheating,5
-Spun off,4
+Oil pressure,5
+Clutch,5
+Driveshaft,5
+Transmission,5
+Puncture,5
+Rear wing,4
+Fuel pressure,4
+Accident damage,4
+Unknown,3
+Fuel,3
+Fuel pump,3
+Fuel system,3
+Steering,3
+Battery,3
+Wheel nut,3
+Mechanical,3
 Car underweight,3
-Oil leak,3
-Withdrew,3
-Suspension,3
-Water pressure,3
-Water leak,3
-Accident damage,2
-Turbo,2
+Front wing,2
+Injury,2
+Throttle,2
+Puncture damage,2
+Radiator,2
+Brake bias,2
 Accident in qualifying,2
 Fuel leak,2
-Accident on formation lap,1
-Fuel system,1
-Throttle,1
-Mechanical,1
-Received outside assistance,1
-Oil pressure,1
-Injury,1
-Transmission,1
-Handling,1
-Clutch,1
-Unwell,1
-Car damaged in qualifying,1
-Fuel pump,1
-Rear wing,1
-Steering,1
-Electrical,1
+Drivetrain,1
+Vibrations,1
+Wheel hub,1
+Hybrid system,1
+Technical defect,1
+Tyre temperature,1
+Mechenical,1
+Loose wheel,1
+Broken floor,1
+Fuel cell,1
+Spark plugs,1
+Illegal floor,1
+Retirement,1
+Electronics,1
+Tyre shortage,1
+Coolant leak,1
+Driveshaft hub,1
+Tyre,1
+Turbocharger,1
+Fuel sample,1
 Cooling system,1
 Differential,1
-Power loss,1
+Unwell,1
+Car damaged in qualifying,1
+Received outside assistance,1
+Accident on formation lap,1
+Handling,1
 Pit stop issue,1

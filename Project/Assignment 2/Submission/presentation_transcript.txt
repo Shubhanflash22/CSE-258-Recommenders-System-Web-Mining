@@ -1,0 +1,175 @@
+[00:01] Hi, I'm Shambhavi. Our project predicts where each Formula 1 driver will finish a race
+[00:08] using only information that is available before it starts. Our central question is whether any model
+[00:15] can beat the simplest guess, which is that every driver finishes where they first started.
+[00:26] Each row is one driver in one race and we predict their finishing position. We use
+[00:33] information available by Saturday night, which is the starting grid, qualifying, practice pace,
+[00:40] and recent driver and team form. We choose it because it happens every race, every prediction
+[00:46] can be checked against official results, and it comes with a clear baseline, the starting grid.
+[00:52] Retired drivers have no meaningful finishing position, so we score finishers and model
+[00:59] retirements separately. It also links to the course by treating drivers as users, circuits as
+[01:10] items, and teams as extra features. And this prediction becomes a recommendation problem.
+[01:17] So we implemented all five models from class, a bias model, latent factors, a factorization machine,
+[01:25] K&N collaborative filtering, and SVD completion.
+[01:32] We split by time, not randomly, because a random split would leak a driver's future results into predictions for earlier races.
+[01:42] For model selection, we use rolling validation for each season from 2019 to 2024.
+[01:51] We train on all earlier seasons, test on that one season that we're training for, and pick the settings that do the best across all six.
+[02:02] One season is only about 24 races, which is too few to judge a setting on, so six seasons gives a steadier comparison.
+[02:12] It also mirrors real use, predicting the new season from past data only.
+[02:18] Finally, we retrain on 2014 to 2024 and evaluate on 2025 just once.
+[02:30] We score mainly by Mean Absolute Error, or MAE, which is how many places off are we on average for drivers who finish.
+[02:41] We'll cover the full set of metrics and why we choose them in a later section.
+[02:48] Our main baseline predicts that each driver finishes where they started.
+[02:53] Any model has to add something beyond what the GRID Act already tells us.
+[03:03] This table shows the baselines on the 2025 test season.
+[03:08] Finish equals GRID is off by 2.89 places on average.
+[03:14] Recent driver form scores 3.31, and team form scores 3.49, and predicting midfield for everyone
+[03:25] is 4.57. So the grid is the baseline to beat, and later we also compare against the five models that
+[03:33] we learned in class. Four choices keep the predictions valid. Pit lane starters have no
+[03:44] grid slots so we put them at the back and flag them. Retirements are left out of position scoring
+[03:50] so crashes and failures don't distort it. Every feature uses only earlier races and 2025 is never
+[03:59] used for selection or tuning. Our data comes from F1 database, F1DB, a free open source formula one
+[04:13] database on GitHub, built for websites, apps, and data analysis. It's updated after every race
+[04:21] and released as versioned CSV and SQL files under a Creative Commons license. Because it records
+[04:29] official results, nothing needed annotating, and since it's all public race information,
+[04:34] there are no privacy concerns. We choose it because it puts grids, qualifying, practice,
+[04:41] sprints, and retirement reasons in one consistent format with stable IDs for drivers, teams,
+[04:48] and circuits. We pinned one version so the data never changed mid-project. That gives one role
+[04:55] per driver per race from 2000 to 2025. Why do we only train from 2014? The plot on the left shows
+[05:05] it in 2000 almost 40 percent of drivers failed to finish in the hybrid era which began in 2014
+[05:14] that falls between 10 and 20 percent and about 12 percent in 2025 all your seasons were a different
+[05:23] racing environment so we use them for exploration not training from 2014 we have 12 seasons 252
+[05:33] races and 5,108 driver races. Here's the season overview tables and here we have the same two
+[05:48] plots that are in the slides. The grid is by far the strongest signal. Pole sitters typically finish
+[06:01] first with a mean of about 3.3. 20th place typically finishes 16th as retirements and
+[06:11] overtaking reshuffle the order. Teams are more consistent from season to season rather than
+[06:18] drivers. A rank correlation of about 0.81 versus 0.73, though it varies by season pair, so the gap
+[06:27] is modest. Teammates in the same car still finish four to five places apart, so the driver matters
+[06:35] do. Let's look at this now. So longer windows make team form more predictive, rising from 0.57 with
+[06:51] one race to 0.7 with 10. So our model anchors on the grid, added steam and driver form, and tunes
+[06:59] the window length. For pre-processing, qualifying position is missing for 97 driver races because
+[07:12] as if no time set, disqualification, or no entry.
+[07:17] We filled these with grid position,
+[07:19] the closest pre-race substitute,
+[07:21] since dropping them would bias the data
+[07:24] toward clean weekends.
+[07:26] The gap between grid and qualifying stays in as a feature.
+[07:31] The 129 pit laners starters, 23 of them in 2025,
+[07:37] go to the back with the flag.
+[07:39] The time and reasons are only known after the race,
+[07:42] So they're never features
+[07:44] and all rolling form uses earlier races only.
+[07:50] Going back to our notebook,
+[07:52] we can see that these plots explain
+[07:55] why retirements have a separate model.
+[07:58] The main causes are collisions and mechanical failures,
+[08:02] which cannot be predicted before the race.
+[08:08] Going back to the slides,
+[08:10] linear and bias models are fast and transparent,
+[08:15] transparent but they miss interactions like a fast car that qualifies badly.
+[08:22] Boosted trees captured those in train in seconds which matters when every single setting is fit
+[08:29] six times. We tried an MOP and an LSTM because form is a sequence of races but with about 5000
+[08:38] rows they were slower and less consistent and didn't beat the boosted trees. We also tried
+[08:44] lambda rank since what we really predicted is the order within the race. So we framed this problem
+[08:53] as regression and our input is a row of pre-race features. The output is the finishing position
+[09:02] and we train on absolute error because it matches our metric and is less thrown by big swings from
+[09:09] crashes are safety cars. We can see in our notebook that in the trees, qualifying and grid
+[09:22] carry about 39% of the gain, driver form and team form about 14% each, and then qualifying pace,
+[09:32] and then we have practice pace. The trees drift away from the grid exactly where it's most
+[09:46] is reliable, which is at the front. So we blend each prediction with the grid using a weight that
+[09:54] starts at W1 on the pole and falls to zero by position K plus one, where the model takes over.
+[10:03] For the booster models, W1 came out at about 0.8 and K was around eight. So the grid's influence
+[10:13] is gone by the ninth position. In the code, the anchor method does the blend and fit anchor method
+[10:28] picks the W1 and K with the lowest validation error, never touching 2025. Anchoring improves
+[10:36] every model family on the 2025 test set. Light GBM goes from 2.32 to 2.25. Our final model
+[10:49] is the median of the five best anchored models, which is CatBoost, LightGPM, Gradient Boosting,
+[10:57] XGBoost, and the LSTM. The median damps any one model's extreme prediction. We choose it on
+[11:04] validation. Anchored LightGPM is slightly better on 2025, but we didn't pick by test results.
+[11:12] For the models that we learn in class, the bias model adds driver, team, and circuit offsets to a grid-based prediction.
+[11:24] Latent factors factorize drivers by circuits, and the factorization machine adds team as a field.
+[11:33] KNN collaborative filtering, shown here, borrows from drivers with similar circuit residuals,
+[11:41] and SVD completes the driver-by-circuit table.
+[11:46] The best strengths were one or two,
+[11:49] so there's little driver-circuit interaction.
+[11:53] Two implementation points that we have here is,
+[11:56] one, every historical features uses only earlier races
+[12:00] to prevent leakage,
+[12:01] and tuning over six volts costs
+[12:04] six times the computation power,
+[12:06] which is why the course model
+[12:09] gets smaller search grids.
+[12:23] Onto evaluation, starting with the comparison table,
+[12:27] we lead with MAE because it reads directly as places off
+[12:33] and is less weighed by big messes than squared error.
+[12:38] Exact hits are rare,
+[12:39] so we also count hits within one or two places.
+[12:45] Spearman checks the whole finishing order
+[12:49] And AOC checks podium and points calls.
+[12:53] And we score only finishers because retirements cannot be foreseen.
+[13:02] This cell recomputes the headline results from the raw prediction for the 424 finishers in 2025.
+[13:11] It takes each driver's error for our model and for the grid, sums by race, and resamples the 24 races.
+[13:19] 4,000 times for a 95% confidence interval.
+[13:23] A model averages 2.29 places off against 2.89 for the grid, about 0.61 better with an interval of
+[13:34] negative 0.86 to negative 0.37, which excludes zero. Is it consistent? Well, across all six
+[13:51] validation seasons, the model beats the grid every time. From 2.29 versus 2.95 in 2019 to 2.14
+[14:02] versus 2.58 in 2024, averaging 2.31 versus 3.01. It also gets about 1.4 more drivers per race
+[14:14] within two places including retirements the overall error is 2.93 versus 3.34. In the top three
+[14:30] model and grid are almost identical 1.28 and 1.27. The midfield improves slightly
+[14:41] but the gain is at the back from 11th to 20th air drops from 3.94 to 2.7 a poor grid slot doesn't
+[14:52] always mean a slow car penalties and mistakes happen and form and practice pace show the real
+[14:58] speed every team improves in 2025 and ferrari improves the most we are our model does have
+[15:09] its own limit exact hits don't improve reliably we gain 0.09 per race in validation but lose 0.25
+[15:20] in 2025 and both intervals include zero retirements are barely better than chance
+[15:28] our best dnf classifier has an AUC of 0.62 against 0.5 for random for the 56 drivers
+[15:37] who retired in 2025, our position predictions were worse than the grid. Podium and top 10 AUCs are
+[15:46] high, 0.95 and 0.85, but the grid already gets 0.93 and 0.84. Here we have a hindsight table
+[16:05] that shows what retirements cost us. Removing them after the race and re-ranking lifts exact
+[16:12] hits from about 3.2 to 4.3 per race, 3.2 and 4.3. That's a diagnostic, not a prediction,
+[16:24] since we can't know retirements in advance. Finally, the five course models that we learned
+[16:37] in class are shown as baselines over here. In 2025, all five are slightly worse than the grid,
+[16:46] ranging from 2.91 to 2.98 against the 2.89 that we see here. In validation, the bias models and SBD
+[16:57] beat the grid by about 0.13 to 0.16, but that didn't carry over to the test year.
+[17:05] There are only about two dozen circuits. Each driver circuit pair appears only a few times
+[17:12] and results depend heavily on that season's car.
+[17:15] Our model has what these methods lack,
+[17:19] which is current form, qualifying, and team pace.
+[17:32] Here we have a course model table with the five models listed.
+[17:40] And we also have another table over here,
+[17:45] which is a bar chart comparing the five models with our model here.
+[17:50] and we can see that our model beats the five models that we learned in class.
+[18:04] Here's the related work section.
+[18:06] Previous Formula 1 research has largely focused on whether the car or the driver matters more.
+[18:16] Bell and colleagues applied multilevel models to results from 1950 to 2014
+[18:21] and found that team effects became increasingly dominant.
+[18:25] Eichenberg and Stadelmann also separated driver talent from car quality.
+[18:34] For race prediction, Muehlbauer identified the grid as the strongest individual predictor of finishing position.
+[18:44] Weisbach and Miltz used an ordinal model on about 7,800 driver weekends and found qualifying even more informative.
+[18:52] applied projects use regression or ensembles only public course project reported an error of
+[19:03] 3.3 positions using linear regression although it was not peer-reviewed our findings support
+[19:13] the importance of team performance though less strongly grid position and qualifying also rank
+[19:19] highest in feature importance supporting our anchoring approach. Our all-driver error in 2025
+[19:26] is 2.93, but comparisons with the course project are limited. Our findings also highlight a
+[19:34] limitation of the recommendation methods from Koren and Wendell. Race results depend more on
+[19:40] current car performance than stable driver circuit preferences. We have a reference section here.
+[19:57] which is at the end of our notebook.
+[20:01] We built a website that anyone can use to check our claims race by race,
+[20:06] including the ones that we got wrong.
+[20:08] Please feel free to explore this website later
+[20:11] as it offers a lot of additional features.
+[20:18] We built it from the same predictions because averages hide single races.
+[20:24] Here we can see that we have a race page where you can select a race.
+[20:30] Let's select round one for 2025 Australian Grand Prix.
+[20:36] The real podium appears next to the predicted one.
+[20:40] The summary boxes compare our model with starting grid baselines,
+[20:45] and the table shows each driver's grid position, actual finish, expected finish, and miss.
+[20:56] Here we have PL tags, which marks the pit lane starters,
+[21:00] and this race has two of them scrolling up we also have a models page which
+[21:09] displays the predictions for each driver across all the models including the five
+[21:14] that we learned in class predictions are color-coded by accuracy with average
+[21:21] errors for the race and season shown at the bottom to wrap up our model improves
+[21:37] on the starting grid by about 0.6 positions for finishers in 2025 with a confidence interval that
+[21:44] excludes zero it also outperforms the grid across all six validation seasons most of the improvement
+[21:54] comes from the back of the grid however exact predictions do not improve consistently
+[22:00] retirements remain difficult to predict and the course models do not outperform the grid
+[22:06] in 2025. Our main takeaway is that start positions carries most of the predictive information
+[22:15] while current team and driver form help explain the remaining variation.
+[22:23] That is the end of our presentation. Thank you.

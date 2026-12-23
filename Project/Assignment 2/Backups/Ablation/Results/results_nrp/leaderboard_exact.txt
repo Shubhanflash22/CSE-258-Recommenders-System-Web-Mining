@@ -1,0 +1,124 @@
+=== EXACT objective: 214687 configurations evaluated, 2026-11-26 16:44 ===
+(inner = validation seasons before the scope year only; holdout = the scope year itself, never used for choosing)
+
+TOP 15 on the final scope (inner folds 2015-2024):
+          id family target  seeds                  groups  n_features  inner_2025  holdout_2024
+53307557befe  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+8d2b5a1fa1c0  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+d9b6108be94f  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+b4a3c8cf964a  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+ec06110eb15b  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+67e5624f9cec  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+c0800bde064f  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+b865f0f1db80  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+a3b694ff8afb  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+4e79fbd76a45  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+f19030096941  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+b5772144b07c  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+9c66a92565bb  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+ef1eeb8057fe  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+c7efc684921b  huber    pos      3 ABCDEFGHIKLMNOPQRSTUWXZ          92      3.1322          3.25
+
+BEST OF EACH MODEL FAMILY:
+   family                  groups target  inner_2025  holdout_2024
+    huber ABCDEFGHIKLMNOPQRSTUWXZ    pos      3.1322        3.2500
+     lgbm             DEHLMNOPQSX    pos      3.0687        2.6667
+      xgb           CDFHKMQSTUWYZ    gap      3.0409        3.0833
+lgbm_rank                     BTX    pos      3.0226        3.5417
+      hgb                  EGIKPX    pos      3.0172        3.2083
+      pls     BCEGIJLMNOPQRTUWXYZ    pos      3.0160        3.2500
+       dt      BCDFHIJKMNORSTWXYZ    pos      3.0141        3.0833
+ xgb_rank           BCEFIJKOPSTUZ    pos      3.0126        3.3333
+      pcr           BFGHIMNPSWXYZ    pos      3.0060        3.1667
+       et       ABCDEFHIJKLMQTXYZ    gap      3.0042        2.9167
+      svr                ADEFHJSX    pos      3.0014        3.0833
+    ridge ABCDEFGHIJKLOPQRSTUWXYZ    gap      3.0008        3.3750
+ catboost             BDIKLNQRSXY    pos      2.9992        2.7500
+       gp                  BEIKMP    pos      2.9975        3.7500
+    lasso          BDEFGHILMPQTWZ    pos      2.9945        3.0417
+ bayridge                DFGIOQSZ    pos      2.9896        2.9583
+     enet                   BGOPU    pos      2.9886        3.1250
+   kridge                  ADHKPX    pos      2.9862        3.0417
+      knn                  CFGJKU    pos      2.9862        2.7917
+   resnet                BDEGJMSX    pos      2.9806        3.3333
+      gbr            CDEHLMNOPQSX    pos      2.9723        3.2083
+      mlp ABCDEFGHIKLMNOPQRSTUWXZ    pos      2.9718        2.9583
+       fm                    BOPU    pos      2.9678        2.9167
+       ft               ABDGHJPSX    pos      2.9552        3.2083
+    stack                  ABMOPQ    pos      2.9295        3.2083
+   racetf            BDEHLMNOPQSX    pos      2.9216        2.9583
+       rf                  BMOPSU    pos      2.9134        2.9583
+      bag                ADGHJKSX    pos      2.9101        2.8750
+      ada ABCDEFGHIKLMNOPQRSTUWXZ    gap      2.8774        2.9583
+  latpure                            pos      2.8441        2.9583
+
+NESTED RESULT (winner chosen on the inner folds of each scope, scored on that scope's own year):
+ year       winner winner_family winner_groups  inner  holdout  baseline_holdout  grid_holdout
+ 2021 063f8fc2b1aa          lgbm   DEHLMNOPQSX 3.2494   3.5000            3.5909        4.0000
+ 2022 96d157fd509a          lgbm   DEHLMNOPQSX 3.3080   2.3636            2.1818        2.3636
+ 2023 242689ce7025          lgbm   DEHLMNOPQSX 3.1900   2.7273            2.7727        2.6818
+ 2024 f0085c33a4fd          lgbm   DEHLMNOPQSX 3.1386   2.4167            3.0000        2.7917
+mean holdout winner 2.7519 | baseline 2.8864 | grid 2.9593
+
+EFFECT OF EACH SWITCH on the final scope (from 82130 combinations; positive = more exact hits):
+switch  effect  mean_with  mean_without
+     A -0.0102     2.8103        2.8241
+     B  0.0077     2.8184        2.8135
+     C  0.0049     2.8219        2.8127
+     D  0.0187     2.8191        2.8105
+     E -0.0048     2.8134        2.8193
+     F -0.0055     2.8150        2.8169
+     G  0.0105     2.8193        2.8121
+     H -0.0070     2.8110        2.8243
+     I -0.0054     2.8157        2.8165
+     J -0.0038     2.8166        2.8157
+     K  0.0071     2.8169        2.8151
+     L -0.0012     2.8126        2.8177
+     N  0.0068     2.8162        2.8162
+     O  0.0005     2.8132        2.8175
+     Q -0.0179     2.8047        2.8212
+     R -0.0004     2.8128        2.8177
+     T  0.0049     2.8152        2.8166
+     U -0.0104     2.8082        2.8196
+     W  0.0069     2.8162        2.8162
+     Y  0.0013     2.8136        2.8173
+     Z  0.0017     2.8138        2.8172
+     P  0.0065     2.8168        2.8152
+     S -0.0001     2.8173        2.8150
+     M  0.0038     2.8190        2.8138
+     X -0.0350     2.8050        2.8370
+
+TOP-K COLUMNS (LightGBM rows; mean and best inner score on the final scope):
+       count    mean     min
+topk                        
+6.0     2160  2.7755  2.4643
+8.0     2158  2.7663  2.4687
+12.0    2258  2.7696  2.4918
+16.0    2119  2.7714  2.4528
+24.0    2186  2.7774  2.4279
+32.0    2134  2.7849  2.4544
+48.0    2235  2.7888  2.4338
+64.0    2078  2.7938  2.4785
+96.0    2130  2.7998  2.5013
+128.0   2175  2.8045  2.4084
+
+RANDOM COLUMN FRACTION (LightGBM rows):
+         count    mean     min
+colfrac                       
+0.10      2515  2.7587  2.3233
+0.20      2578  2.7654  2.4486
+0.35      2538  2.7717  2.4049
+0.50      2501  2.7767  2.4562
+0.70      2568  2.7880  2.4314
+0.85      2633  2.8005  2.4866
+
+BY NUMBER OF COLUMNS (LightGBM rows, all columns of the switched-on groups):
+            count    mean     min
+bin                              
+(0, 40]        45  2.7645  2.5611
+(40, 60]     1716  2.8015  2.4653
+(60, 80]     9697  2.8212  2.4355
+(80, 110]   25963  2.8176  2.4455
+(110, 150]  28352  2.8197  2.4219
+(150, 200]  29354  2.8118  2.4709
+(200, 300]   8530  2.8017  2.4566

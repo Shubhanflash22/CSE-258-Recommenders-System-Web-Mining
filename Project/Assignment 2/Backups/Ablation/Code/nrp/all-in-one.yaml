@@ -1,0 +1,41 @@
+# ONE job, ONE pod, 12 worker processes (one per CPU). Runs the whole study until AB_HOURS is used up, and can simply be re-applied
+# after a restart: it resumes from the queue and results on the volume. CPU only; the neural networks run on CPU too.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ab-all
+spec:
+  parallelism: 1
+  completions: 1
+  backoffLimit: 40
+  template:
+    spec:
+      restartPolicy: OnFailure
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:                      # keep CPU jobs off the GPU nodes (NRP "CPU only jobs" rule)
+              - {key: nvidia.com/gpu.product, operator: DoesNotExist}
+      containers:
+      - name: worker
+        image: pytorch/pytorch:2.4.1-cuda12.1-cudnn9-runtime
+        workingDir: /work/f1/Ablation
+        env:
+        - {name: AB_WORK, value: /work/f1/state}
+        - {name: AB_RESULTS, value: /work/f1/results}
+        - {name: AB_HOURS, value: "144"}
+        - {name: OMP_NUM_THREADS, value: "1"}
+        command: ["bash", "-c"]
+        args:
+        - |
+          pip install --no-cache-dir -q pandas scikit-learn scipy lightgbm catboost xgboost pyyaml &&
+          python worker.py --procs 12
+        resources:
+          requests: {cpu: "12", memory: "16Gi"}
+          limits: {cpu: "12", memory: "16Gi"}
+        volumeMounts:
+        - {name: work, mountPath: /work}
+      volumes:
+      - name: work
+        persistentVolumeClaim: {claimName: fsr-data}

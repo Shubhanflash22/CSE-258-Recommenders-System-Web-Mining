@@ -1,0 +1,106 @@
+{
+  "position_settings": {
+    "bias": {
+      "alpha": 10
+    },
+    "ridge": {
+      "alpha": 300
+    },
+    "gbm": {
+      "depth": 3,
+      "n": 100,
+      "loss": "absolute_error"
+    },
+    "rf": {
+      "leaf": 30,
+      "mf": 0.6
+    },
+    "extratrees": {
+      "leaf": 30,
+      "mf": 0.6
+    },
+    "xgb": {
+      "depth": 3,
+      "n": 200,
+      "obj": "reg:absoluteerror"
+    },
+    "lgbm": {
+      "leaves": 4,
+      "n": 200,
+      "obj": "l1"
+    },
+    "catboost": {
+      "depth": 3,
+      "n": 300
+    },
+    "mlp": {
+      "hidden": [
+        64,
+        32
+      ],
+      "alpha": 1.0
+    },
+    "lambdarank": {
+      "leaves": 4,
+      "n": 200
+    },
+    "lstm": {
+      "hid": 16,
+      "drop": 0.1,
+      "epochs": 25
+    }
+  },
+  "classifier_best": {
+    "dnf": "xgb",
+    "podium": "xgb",
+    "top10": "logit"
+  },
+  "stack_weights": {
+    "bias": 0.055,
+    "ridge": 0.07,
+    "gbm": 0.09,
+    "rf": 0.0,
+    "extratrees": 0.201,
+    "xgb": 0.0,
+    "lgbm": 0.0,
+    "catboost": 0.088,
+    "mlp": 0.002,
+    "lambdarank": 0.161,
+    "lstm": 0.275
+  },
+  "families": [
+    "bias",
+    "ridge",
+    "gbm",
+    "rf",
+    "extratrees",
+    "xgb",
+    "lgbm",
+    "catboost",
+    "mlp",
+    "lambdarank",
+    "lstm"
+  ],
+  "ensembles": [
+    "median3",
+    "median5",
+    "stack"
+  ],
+  "cv_mae_fin_by_candidate": {
+    "bias": 2.8520923221788324,
+    "ridge": 2.6502138534387356,
+    "gbm": 2.358386824139959,
+    "rf": 2.6710194920271833,
+    "extratrees": 2.679862843142725,
+    "xgb": 2.37423234517024,
+    "lgbm": 2.342064320019484,
+    "catboost": 2.3211090573520266,
+    "mlp": 2.88465876588502,
+    "lambdarank": 2.8071556402318554,
+    "lstm": 2.406766306815149,
+    "median3": 2.327528794882379,
+    "median5": 2.3219015968375065,
+    "stack": 2.342090803743426
+  },
+  "note": "candidates only; the headline is chosen in 09_headline.py"
+}
